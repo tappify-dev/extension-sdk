@@ -1,3 +1,13 @@
+## [2.1.0-beta.9](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.8...v2.1.0-beta.9) (2026-11-29)
+
+### Features
+
+- **manifest:** metrics:read, brand:read and ai:generate grants with host-run generations ([c3bd479](https://github.com/tappify-dev/extension-sdk/commit/c3bd479a774c4e8445da19f221efda33957ce112))
+
+### Bug Fixes
+
+- **docs:** let the reference build with the generation, brand and connected metrics types ([9506cd9](https://github.com/tappify-dev/extension-sdk/commit/9506cd9a9d30568a972ff0da58ac230a33df23b7))
+
 ## [2.1.0-beta.8](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.7...v2.1.0-beta.8) (2026-11-26)
 
 ### Features
