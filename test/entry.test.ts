@@ -28,6 +28,7 @@ describe('public entries', () => {
         'useTapParams',
         'useTapProject',
         'useTapQuery',
+        'useTapSearch',
         'useTapServer',
         'useTapSize',
         'useTapState',
@@ -138,6 +139,8 @@ describe('public entries', () => {
     expect(Object.keys(testing).sort()).toEqual(
       [
         'answerFixtureQuery',
+        'brandFixture',
+        'connectedMetricsFixture',
         'createTapMock',
         'createTestClient',
         'fixtureApps',
@@ -204,6 +207,7 @@ describe('public entries', () => {
       'CATEGORIES',
       'CHARTS',
       'EVENTS',
+      'GENERATION_LIMITS',
       'KINDS',
       'PAGES',
       'PAGE_KEYS',
@@ -219,6 +223,7 @@ describe('public entries', () => {
       'findPage',
       'findScope',
       'findTable',
+      'generationSchemaIssues',
       'manifestJsonSchema',
       'manifestSchema',
       'remoteName',

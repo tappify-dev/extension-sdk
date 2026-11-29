@@ -1,5 +1,7 @@
 import type {
   TapApp,
+  TapBrandResult,
+  TapConnectedMetricsResult,
   TapCrashesResult,
   TapKeyword,
   TapListing,
@@ -304,6 +306,51 @@ export const fixtureMetrics: TapMetricsResult = {
   ],
 };
 
+/** A standard metric and a connector-defined metric synced for Northlight. */
+export const connectedMetricsFixture: TapConnectedMetricsResult = {
+  range: fixtureMetrics.range,
+  metrics: [
+    {
+      ...fixtureMetrics.metrics[0],
+      standard: 'subscriptions.mrr',
+      source: { extensionId: 'subscriptions', name: 'Subscriptions' },
+      primary: true,
+    },
+    {
+      key: 'active_readers',
+      label: 'Active readers',
+      definition: 'Readers who opened an article.',
+      unit: 'count',
+      platform: 'all',
+      currency: null,
+      total: 42,
+      previousTotal: 40,
+      change: { absolute: 2, percent: 5 },
+      lastSyncedAt: '2026-09-08T06:00:00.000Z',
+      stale: false,
+      points: [{ at: '2026-09-07', value: 42 }],
+      standard: null,
+      source: { extensionId: 'reader-analytics', name: 'Reader Analytics' },
+      primary: false,
+    },
+  ],
+};
+
+/** Northlight's brand kit. */
+export const brandFixture: TapBrandResult = {
+  colors: {
+    primary: { light: '#2848A0', dark: '#AEC6FF' },
+    accent: { light: '#925000', dark: '#FFC984' },
+    background: { light: '#FFFFFF', dark: '#171923' },
+    text: { light: '#171923', dark: '#FFFFFF' },
+  },
+  fonts: { heading: 'Inter', body: 'Inter' },
+  cornerRadius: 8,
+  icon: null,
+  logo: null,
+  logoDark: null,
+};
+
 /** The shape of `fixtures`: every sandbox fixture under one name. */
 export interface TapFixtures {
   project: TapProjectResult;
@@ -316,6 +363,8 @@ export interface TapFixtures {
   revenue: TapRevenueResult;
   purchases: TapPurchasesResult;
   metrics: TapMetricsResult;
+  connectedMetrics: TapConnectedMetricsResult;
+  brand: TapBrandResult;
   /** `fixtureSeries`, so a series is built per metric rather than held. */
   series(metric: TapSeriesMetric): TapSeriesResult;
 }
@@ -325,7 +374,7 @@ export interface TapFixtures {
  * component behaves the same in a test and in the preview.
  *
  * @remarks
- * These are the same objects the `fixture*` exports hold, gathered under one name.
+ * These are the same objects the individual fixture exports hold, gathered under one name.
  * `answerFixtureQuery` clones before it answers, but reading `fixtures` directly
  * hands you the live object, so a test that sorts or splices one has to copy it
  * first.
@@ -350,6 +399,8 @@ export const fixtures: TapFixtures = {
   revenue: fixtureRevenue,
   purchases: fixturePurchases,
   metrics: fixtureMetrics,
+  connectedMetrics: connectedMetricsFixture,
+  brand: brandFixture,
   series: fixtureSeries,
 };
 
@@ -397,5 +448,9 @@ export function answerFixtureQuery<Q extends TapQuery>(query: Q): TapResult<Q> {
       return structuredClone(fixturePurchases) as TapResult<Q>;
     case 'metrics':
       return structuredClone(fixtureMetrics) as TapResult<Q>;
+    case 'connected-metrics':
+      return structuredClone(connectedMetricsFixture) as TapResult<Q>;
+    case 'brand':
+      return structuredClone(brandFixture) as TapResult<Q>;
   }
 }

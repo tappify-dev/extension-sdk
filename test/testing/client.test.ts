@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { TapError, TapServerError } from '../../src/client/errors';
 import { SERVER_ERROR_CODES } from '../../src/server/codes';
 import {
@@ -8,17 +8,16 @@ import {
 import type {
   MetricsInput,
   TappifyHandlerOptions,
+  ToolOpenLink,
 } from '../../src/server/types';
 import {
+  createTapMock,
   createTestClient,
   signTestToken,
   testJwks,
-} from '../../src/testing/client';
-import { createTapMock } from '../../src/testing/mock';
-import {
   validateMetricsResponse,
   validateToolResponse,
-} from '../../src/testing/validators';
+} from '../../src/testing';
 
 describe('signTestToken and testJwks', () => {
   it('signs a token the handler verifies against the test key set', async () => {
@@ -32,6 +31,21 @@ describe('signTestToken and testJwks', () => {
 });
 
 describe('createTestClient', () => {
+  it('returns a tool card with its typed open link', async () => {
+    const open = { page: 'decks', path: '/new', search: { template: 'seed' } };
+    const client = createTestClient({
+      extensionId: 'starter',
+      tools: {
+        draft_deck: () => ({ label: 'Deck ready', value: 'Seed pitch', open }),
+      },
+    });
+    const result = await client.tool('draft_deck', {});
+    expect(result).toEqual({ label: 'Deck ready', value: 'Seed pitch', open });
+    expectTypeOf(result)
+      .toHaveProperty('open')
+      .toEqualTypeOf<ToolOpenLink | undefined>();
+  });
+
   it('sends typed work input within the existing envelope and returns its output', async () => {
     const client = createTestClient(
       {
@@ -505,5 +519,92 @@ describe('response validators', () => {
       '"value"',
     );
     expect(validateToolResponse('nope', 'list')[0]).toContain('an object');
+  });
+});
+
+describe('tool response open links', () => {
+  const card = { label: 'Deck ready', value: 'Seed pitch' };
+
+  it('accepts an open link to a declared page', () => {
+    expect(
+      validateToolResponse(
+        {
+          ...card,
+          open: { page: 'decks', path: '/new', search: { template: 'seed' } },
+        },
+        'value',
+        ['decks'],
+      ),
+    ).toEqual([]);
+  });
+
+  it('refuses an open link to an undeclared page', () => {
+    expect(
+      validateToolResponse({ ...card, open: { page: 'other' } }, 'value', [
+        'decks',
+      ]),
+    ).toEqual(['open.page "other" is not a page this extension declares.']);
+  });
+
+  it('refuses a path that does not start with a slash', () => {
+    expect(
+      validateToolResponse(
+        { ...card, open: { page: 'decks', path: 'new' } },
+        'value',
+        ['decks'],
+      ),
+    ).toEqual(['open.path starts with "/".']);
+  });
+
+  it('refuses an oversized search value', () => {
+    expect(
+      validateToolResponse(
+        {
+          ...card,
+          open: { page: 'decks', search: { note: 'x'.repeat(301) } },
+        },
+        'value',
+        ['decks'],
+      ),
+    ).toEqual(['open.search.note is longer than 300 characters.']);
+  });
+
+  it('refuses more than ten search keys', () => {
+    const search = Object.fromEntries(
+      Array.from({ length: 11 }, (_, index) => [`key${index}`, '']),
+    );
+    expect(
+      validateToolResponse(
+        { ...card, open: { page: 'decks', search } },
+        'value',
+      ),
+    ).toEqual(['open.search has at most 10 keys.']);
+  });
+
+  it('refuses malformed links and search values', () => {
+    expect(validateToolResponse({ ...card, open: [] }, 'value')).toEqual([
+      'open is an object.',
+    ]);
+    expect(validateToolResponse({ ...card, open: {} }, 'value')).toEqual([
+      'open.page is a non-empty string.',
+    ]);
+    expect(
+      validateToolResponse(
+        { ...card, open: { page: 'decks', search: [] } },
+        'value',
+      ),
+    ).toEqual(['open.search is an object.']);
+    expect(
+      validateToolResponse(
+        { ...card, open: { page: 'decks', search: { note: 1 } } },
+        'value',
+      ),
+    ).toEqual(['open.search.note is a string.']);
+  });
+
+  it('skips the page check when pages are not given', () => {
+    expect(
+      validateToolResponse({ ...card, open: { page: 'anything' } }, 'value'),
+    ).toEqual([]);
   });
 });

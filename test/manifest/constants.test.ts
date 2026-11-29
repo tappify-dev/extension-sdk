@@ -39,6 +39,8 @@ describe('registry mirror', () => {
       'builds:read',
       'revenue:read',
       'metrics:write',
+      'metrics:read',
+      'brand:read',
       'alerts:write',
       'insights:write',
       'ai:tools',
@@ -50,6 +52,7 @@ describe('registry mirror', () => {
       'storage:write',
       'messaging:send',
       'ai:skills',
+      'ai:generate',
       'ads:sync',
       'ads:manage',
       'keywords:write',
@@ -58,6 +61,33 @@ describe('registry mirror', () => {
       'purchases:read',
       'purchases:link',
     ]);
+  });
+
+  it('registers the cross-extension scopes', () => {
+    expect(findScope('metrics:read')).toMatchObject({
+      label: 'Read connected metrics',
+      description:
+        'Read the metrics your other extensions sync, including custom ones',
+      requiresJustification: true,
+      requiresSecurityReview: false,
+    });
+    expect(findScope('brand:read')).toMatchObject({
+      label: 'Read the brand kit',
+      description: 'Read this project’s colours, fonts and logo',
+      requiresJustification: false,
+      requiresSecurityReview: false,
+    });
+    expect(findScope('ai:generate')).toMatchObject({
+      label: 'Use AI credits',
+      description: 'Use this project’s AI credits',
+      requiresJustification: true,
+      requiresSecurityReview: true,
+    });
+  });
+
+  it('maps the new queries to their scopes', () => {
+    expect(QUERY_SCOPES['connected-metrics']).toBe('metrics:read');
+    expect(QUERY_SCOPES.brand).toBe('brand:read');
   });
 
   it('describes the purchase grants', () => {
@@ -132,7 +162,7 @@ describe('registry mirror', () => {
     });
   });
 
-  it('marks exactly the five scopes that need security review', () => {
+  it('marks exactly the six scopes that need security review', () => {
     expect(
       SCOPES.filter(scope => scope.requiresSecurityReview).map(
         scope => scope.key,
@@ -142,6 +172,7 @@ describe('registry mirror', () => {
       'store.metadata:write',
       'autopilot:trigger',
       'messaging:send',
+      'ai:generate',
       'ads:manage',
     ]);
   });
@@ -153,6 +184,7 @@ describe('registry mirror', () => {
       ),
     ).toEqual([
       'revenue:read',
+      'metrics:read',
       'alerts:write',
       'insights:write',
       'ai:actions',
@@ -162,6 +194,7 @@ describe('registry mirror', () => {
       'work:sync',
       'messaging:send',
       'ai:skills',
+      'ai:generate',
       'ads:sync',
       'ads:manage',
       'keywords:write',
@@ -299,6 +332,8 @@ describe('registry mirror', () => {
       revenue: 'revenue:read',
       purchases: 'purchases:read',
       metrics: 'metrics:write',
+      'connected-metrics': 'metrics:read',
+      brand: 'brand:read',
     });
   });
 

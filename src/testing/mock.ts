@@ -1,5 +1,8 @@
-import { TapError } from '../client/errors';
+import { TapError, TapServerError } from '../client/errors';
 import type {
+  GenerationId,
+  GenerationInput,
+  GenerationOutput,
   Tap,
   TapChangeKey,
   TapChatCard,
@@ -62,6 +65,8 @@ export interface TapMockCalls {
   settingsOpens: number;
 }
 
+type Awaitable<T> = T | Promise<T>;
+
 /**
  * How the mock bridge is built, and the options `renderWithTap` forwards to it.
  */
@@ -84,6 +89,8 @@ export interface CreateTapMockOptions {
   context?: Record<string, unknown>;
   /** What `tap.params` holds, in the host's positional shape. Defaults to empty. */
   params?: Record<string, string>;
+  /** What `tap.search` holds. Defaults to empty. */
+  search?: Record<string, string>;
   /** What `useTapTheme` reports. Defaults to `light`. */
   theme?: 'light' | 'dark';
   /** What `tap.ui.confirm` resolves to. Defaults to `true`. */
@@ -92,6 +99,12 @@ export interface CreateTapMockOptions {
   storage?: Record<string, 'singleton' | 'collection'>;
   /** One function per procedure, answering `tap.server.<name>` in process. */
   server?: Record<string, (input: unknown) => unknown>;
+  /** One function per generation, answering `tap.ai.generate` in process. */
+  generations?: {
+    [G in GenerationId]?: (
+      input: GenerationInput<G>,
+    ) => Awaitable<GenerationOutput<G>>;
+  };
   /** Your own handler, so `tap.server.<name>` goes through its real routes. */
   handler?: TappifyFetchHandler;
   /** A token to send to `handler`. Defaults to one the mock signs itself. */
@@ -493,6 +506,23 @@ export function createTapMock(options: CreateTapMockOptions = {}): TapMock {
           callProcedure(String(property), input),
       has: () => true,
     }),
+    ai: {
+      async generate<G extends GenerationId>(
+        id: G,
+        input: GenerationInput<G>,
+      ): Promise<GenerationOutput<G>> {
+        const handlers = options.generations;
+        const generate =
+          handlers && Object.prototype.hasOwnProperty.call(handlers, id)
+            ? handlers[id]
+            : undefined;
+        if (generate) return await generate(input);
+        throw new TapServerError(
+          'GENERATION_FAILED',
+          `No handler is registered for the generation "${id}".`,
+        );
+      },
+    },
     state: {
       get: <T>(key: string): T | undefined => {
         const value = state.get(key);
@@ -525,6 +555,7 @@ export function createTapMock(options: CreateTapMockOptions = {}): TapMock {
     },
     context: options.context ?? {},
     params: options.params ?? {},
+    search: options.search ?? {},
     storage,
     telemetry: {
       event: (name, props) => calls.telemetry.push({ name, props }),

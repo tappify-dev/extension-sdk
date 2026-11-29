@@ -89,6 +89,23 @@ export default function DownloadsWidget(_props: TapWidgetProps) {
 }
 ```
 
+## Read project data and generate content
+
+| Capability                                                                                                                                                                              | Scope          | Consent copy                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------ |
+| Read connected metrics with `useTapQuery({ kind: 'connected-metrics', period: '30d' })`. The result includes the date range and each metric's source, standard key, and primary status. | `metrics:read` | Read the metrics your other extensions sync, including custom ones |
+| Read project colors, fonts, corner radius, and image URLs with `useTapQuery({ kind: 'brand' })`.                                                                                        | `brand:read`   | Read this project’s colours, fonts and logo                        |
+| Run a declaration from `contributes.ai.generations` with `tap.ai.generate(id, input)`. Tappify runs the generation and codegen types the input and output.                              | `ai:generate`  | Use this project’s AI credits                                      |
+
+`metrics:read` and `ai:generate` require a justification. A public extension
+requesting `ai:generate` also requires a security review. A connector can
+declare `private: true` for a custom metric to exclude it from connected
+metrics reads.
+
+A tool result can include `open: { page, path?, search? }` to link to a page
+declared by the extension. Read the current query string through `tap.search`
+or `useTapSearch()`.
+
 ## Link extension resources to purchase products
 
 A project-installed extension can list the project's in-app purchases and

@@ -20,6 +20,7 @@ const selectFilters = (tap: Tap): TapFilters => tap.filters;
 const selectTheme = (tap: Tap): Tap['theme'] => tap.theme;
 const selectSize = (tap: Tap): TapSize => tap.ui.size;
 const selectParams = (tap: Tap): Record<string, string> => tap.params;
+const selectSearch = (tap: Tap): Record<string, string> => tap.search;
 const selectContext = (tap: Tap): Record<string, unknown> => tap.context;
 
 /**
@@ -192,6 +193,24 @@ export function useTapSize(): TapSize {
  */
 export function useTapParams(): Record<string, string> {
   return useTapSlice('params', selectParams);
+}
+
+/**
+ * Returns the host URL's query parameters and re-renders when they change.
+ * When a key repeats, its last value wins. An empty value is an empty string.
+ *
+ * @example
+ * ```tsx
+ * import { useTapSearch } from '@tappify/extension-sdk';
+ *
+ * function DeckTemplate() {
+ *   const { template } = useTapSearch();
+ *   return <span>{template ?? 'Choose a template'}</span>;
+ * }
+ * ```
+ */
+export function useTapSearch(): Record<string, string> {
+  return useTapSlice('search', selectSearch);
 }
 
 /**

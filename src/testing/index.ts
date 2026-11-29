@@ -11,6 +11,8 @@ export { validateCrashDetails, validateCrashGroupsResult } from './crashes';
 export { installHostTheme } from './environment';
 export {
   answerFixtureQuery,
+  brandFixture,
+  connectedMetricsFixture,
   fixtureApps,
   fixtureCrashes,
   fixtureKeywords,

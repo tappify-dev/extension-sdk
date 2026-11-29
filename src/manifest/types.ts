@@ -136,6 +136,8 @@ export interface MetricDeclaration {
   backfillDays?: number;
   /** The standard metric this one reports. Tappify features read standard metrics without knowing which extension supplied them. */
   standard?: StandardMetricKey;
+  /** Keeps this metric out of other extensions' `connected-metrics` reads. */
+  private?: boolean;
   /** How many days before the newest stored value Tappify asks for again on each sync, for numbers that settle late. */
   restateDays?: number;
 }
@@ -207,6 +209,16 @@ export interface ContextDeclaration {
   cache?: '1m' | '5m' | '1h';
 }
 
+export interface GenerationDeclaration {
+  id: string;
+  /** What this generation produces, shown to reviewers and install owners. */
+  description: string;
+  /** Path to the markdown instructions in the bundle, at most 4,000 words. */
+  instructions: string;
+  input: JsonSchema;
+  output: JsonSchema;
+}
+
 export interface AiContribution {
   tools?: ToolDeclaration[];
   mentions?: MentionDeclaration[];
@@ -215,6 +227,7 @@ export interface AiContribution {
   skills?: SkillDeclaration[];
   prompts?: PromptDeclaration[];
   context?: ContextDeclaration[];
+  generations?: GenerationDeclaration[];
 }
 
 export type WorkDirection =

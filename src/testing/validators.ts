@@ -143,6 +143,7 @@ export function validateMetricsResponse(
  * `rows`, a `list` card `items`, and a `comparison` card `label`, `left` and
  * `right`; anything that is not an object is reported on its own. It checks the
  * keys are present, not what they hold, so an empty `rows` array passes.
+ * An optional `open` link is checked against the declared page ids when supplied.
  *
  * @example
  * ```ts
@@ -158,6 +159,7 @@ export function validateMetricsResponse(
 export function validateToolResponse(
   value: unknown,
   returns: ToolDeclaration['returns'],
+  pages?: readonly string[],
 ): string[] {
   const body = record(value);
   if (body === null) {
@@ -166,10 +168,48 @@ export function validateToolResponse(
     ];
   }
 
-  return CARD_KEYS[returns]
+  const issues = CARD_KEYS[returns]
     .filter(key => !(key in body))
     .map(
       key =>
         `A "${returns}" tool response needs a "${key}" key; the host draws the card from it.`,
     );
+
+  if (body.open === undefined) return issues;
+  const open = record(body.open);
+  if (open === null || Array.isArray(open)) {
+    issues.push('open is an object.');
+    return issues;
+  }
+
+  if (typeof open.page !== 'string' || open.page.length === 0) {
+    issues.push('open.page is a non-empty string.');
+  } else if (pages && !pages.includes(open.page)) {
+    issues.push(
+      `open.page "${open.page}" is not a page this extension declares.`,
+    );
+  }
+  if (
+    open.path !== undefined &&
+    (typeof open.path !== 'string' || !open.path.startsWith('/'))
+  ) {
+    issues.push('open.path starts with "/".');
+  }
+  if (open.search === undefined) return issues;
+
+  const search = record(open.search);
+  if (search === null || Array.isArray(search)) {
+    issues.push('open.search is an object.');
+    return issues;
+  }
+  const entries = Object.entries(search);
+  if (entries.length > 10) issues.push('open.search has at most 10 keys.');
+  for (const [key, entry] of entries) {
+    if (typeof entry !== 'string') {
+      issues.push(`open.search.${key} is a string.`);
+    } else if (entry.length > 300) {
+      issues.push(`open.search.${key} is longer than 300 characters.`);
+    }
+  }
+  return issues;
 }

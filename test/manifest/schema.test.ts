@@ -1385,6 +1385,26 @@ describe('standard metrics', () => {
     expect(issues(connectorManifest(mrr))).toEqual([]);
   });
 
+  it('accepts a private connector metric', () => {
+    expect(
+      issues(
+        connectorManifest({
+          key: 'internal_score',
+          label: 'Score',
+          unit: 'count',
+          kind: 'gauge',
+          private: true,
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('refuses a private metric that reports a standard key', () => {
+    expect(issues(connectorManifest({ ...mrr, private: true }))).toEqual([
+      'contributes.connector.metrics.0.private: A metric that reports a standard key is read by Tappify features and cannot be private.',
+    ]);
+  });
+
   it('still accepts a metric with neither field', () => {
     expect(
       issues(
@@ -1487,5 +1507,105 @@ describe('manifestJsonSchema', () => {
       'https://json-schema.org/draft/2020-12/schema',
     );
     expect(document.type).toBe('object');
+  });
+});
+
+describe('manifest generations', () => {
+  const schema = {
+    type: 'object',
+    additionalProperties: false,
+    required: ['title'],
+    properties: {
+      title: { type: 'string', maxLength: 80 },
+      bullets: { type: 'array', maxItems: 5, items: { type: 'string' } },
+    },
+  };
+  const generation = {
+    id: 'draft_deck',
+    description: 'Drafts the story slides of a deck.',
+    instructions: 'ai/draft-deck.md',
+    input: schema,
+    output: schema,
+  };
+
+  function withGenerations(generations = [generation], grant = true) {
+    const manifest = base();
+    if (grant) {
+      manifest.scopes.push({
+        key: 'ai:generate',
+        justification: 'Draft presentation slides from selected metrics.',
+      });
+    }
+    return {
+      ...manifest,
+      contributes: { ...manifest.contributes, ai: { generations } },
+    };
+  }
+
+  it('accepts generations on a UI-only extension with no server', () => {
+    expect(issues(withGenerations())).toEqual([]);
+  });
+
+  it('requires ai:generate', () => {
+    expect(issues(withGenerations([generation], false))).toContain(
+      'scopes: Add the "ai:generate" scope: generations spend the project’s AI credits.',
+    );
+  });
+
+  it('requires justification for ai:generate', () => {
+    const manifest = withGenerations([generation], false);
+    manifest.scopes.push({ key: 'ai:generate' });
+    expect(issues(manifest)).toEqual([
+      'scopes: ai:generate needs a justification of 20 to 500 characters that tells the owner why you ask for it.',
+    ]);
+  });
+
+  it('caps generations at five', () => {
+    const six = Array.from({ length: 6 }, (_, n) => ({
+      ...generation,
+      id: `gen_${n}`,
+    }));
+    expect(issues(withGenerations(six))).toContain(
+      'contributes.ai.generations: An extension declares at most 5 generations.',
+    );
+  });
+
+  it('refuses duplicate generation ids', () => {
+    expect(issues(withGenerations([generation, generation]))).toContain(
+      'contributes.ai.generations.1.id: Generation ids are unique: "draft_deck" appears twice.',
+    );
+  });
+
+  it.each([{ type: 'array' }, { type: 'string' }, 'bare string'])(
+    'reports root issues under the generation output',
+    output => {
+      const manifest = withGenerations();
+      expect(
+        issues({
+          ...manifest,
+          contributes: {
+            ...manifest.contributes,
+            ai: { generations: [{ ...generation, output }] },
+          },
+        }),
+      ).toContain(
+        'contributes.ai.generations.0.output: A generation schema is an object at the root.',
+      );
+    },
+  );
+
+  it('requires a server when generations are declared alongside existing assistant contributions', () => {
+    const manifest = withGenerations();
+    expect(
+      issues({
+        ...manifest,
+        contributes: {
+          ...manifest.contributes,
+          ai: { ...manifest.contributes.ai, knowledge: [] },
+        },
+      }),
+    ).toEqual([
+      'server.baseUrl: Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, chat tools, work destinations, ad networks and procedures all call your server.',
+    ]);
   });
 });

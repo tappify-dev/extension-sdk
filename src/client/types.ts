@@ -5,6 +5,7 @@ import type {
   ScopeKey,
   SlotId,
 } from '../manifest/constants';
+import type { StandardMetricKey } from '../manifest/standard-metrics';
 
 export type { DataQueryKind, HostEventName, HostPage, ScopeKey, SlotId };
 
@@ -12,6 +13,8 @@ export type { DataQueryKind, HostEventName, HostPage, ScopeKey, SlotId };
 export interface TapStorageMap {}
 /** The extension's procedures, each with its `input` and `output` type. */
 export interface TapProcedureMap {}
+/** The extension's generations, each with its `input` and `output` type. */
+export interface TapGenerationMap {}
 /** The extension's actions, each with its `input` type. */
 export interface TapActionMap {}
 /** The extension's assistant tools, each with its `input` type. */
@@ -164,9 +167,15 @@ export type TapQuery =
   | { kind: 'crashes'; range: TapDateRange }
   | { kind: 'revenue'; range: TapDateRange }
   | { kind: 'purchases' }
-  | { kind: 'metrics'; period: TapMetricsPeriod; platform?: TapPlatform };
+  | { kind: 'metrics'; period: TapMetricsPeriod; platform?: TapPlatform }
+  | {
+      kind: 'connected-metrics';
+      period: TapMetricsPeriod;
+      platform?: TapPlatform;
+    }
+  | { kind: 'brand' };
 
-/** The period a `metrics` query covers, ending yesterday in UTC. */
+/** The period a `metrics` or `connected-metrics` query covers, ending yesterday in UTC. */
 export type TapMetricsPeriod = '7d' | '30d' | '90d';
 
 /** What a `project` query answers with. */
@@ -288,6 +297,62 @@ export interface TapMetricsResult {
   metrics: TapSyncedMetric[];
 }
 
+/** A metric synced by an installed connector on this project. */
+export interface TapConnectedMetric extends TapSyncedMetric {
+  /** The standard key this metric reports, or null for a metric the connector defined itself. */
+  standard: StandardMetricKey | null;
+  source: { extensionId: string; name: string };
+  /** True for the connector Tappify's own features read this key from. Always false when `standard` is null. */
+  primary: boolean;
+}
+
+/**
+ * What a `connected-metrics` query answers with. Needs the `metrics:read` scope.
+ *
+ * @example
+ * ```ts
+ * import { useTapQuery } from '@tappify/extension-sdk';
+ *
+ * function usePrimaryMetrics() {
+ *   const { data } = useTapQuery({ kind: 'connected-metrics', period: '30d' });
+ *   return data?.metrics.filter(metric => metric.primary) ?? [];
+ * }
+ * ```
+ */
+export interface TapConnectedMetricsResult {
+  range: { from: string; to: string };
+  metrics: TapConnectedMetric[];
+}
+
+/** The project brand color in each theme. */
+export interface TapBrandColor {
+  light: string | null;
+  dark: string | null;
+}
+
+/**
+ * What a `brand` query answers with. Needs the `brand:read` scope.
+ *
+ * @example
+ * ```ts
+ * import { useTapQuery, useTapTheme } from '@tappify/extension-sdk';
+ *
+ * function useBrandAccent() {
+ *   const { mode } = useTapTheme();
+ *   const { data } = useTapQuery({ kind: 'brand' });
+ *   return data?.colors.accent[mode] ?? null;
+ * }
+ * ```
+ */
+export interface TapBrandResult {
+  colors: Record<'primary' | 'accent' | 'background' | 'text', TapBrandColor>;
+  fonts: { heading: string | null; body: string | null };
+  cornerRadius: number | null;
+  icon: { url: string } | null;
+  logo: { url: string } | null;
+  logoDark: { url: string } | null;
+}
+
 /** The input and receipt for linking an extension resource to a product. */
 export interface TapPurchaseLink {
   /** The catalogue product's `id`. */
@@ -320,7 +385,11 @@ export type TapResult<Q extends TapQuery> = Q extends { kind: 'project' }
                 ? TapPurchasesResult
                 : Q extends { kind: 'metrics' }
                   ? TapMetricsResult
-                  : never;
+                  : Q extends { kind: 'connected-metrics' }
+                    ? TapConnectedMetricsResult
+                    : Q extends { kind: 'brand' }
+                      ? TapBrandResult
+                      : never;
 
 /**
  * The handle `tap.storage.<name>` exposes for a singleton collection, which holds
@@ -439,6 +508,29 @@ export type TapProcedures = {
     input: TapProcedureInput<N>,
   ) => Promise<TapProcedureOutput<N>>;
 };
+
+type TapGenerationEntries = keyof TapGenerationMap extends never
+  ? Record<string, { input: unknown; output: unknown }>
+  : TapGenerationMap;
+
+/** The generation ids declared in the `TapGenerationMap` augmentation. */
+export type GenerationId = Extract<keyof TapGenerationEntries, string>;
+
+/** The input type generation `G` takes. */
+export type GenerationInput<G extends GenerationId> =
+  (TapGenerationEntries[G] & { input: unknown })['input'];
+
+/** The output type generation `G` resolves to. */
+export type GenerationOutput<G extends GenerationId> =
+  (TapGenerationEntries[G] & { output: unknown })['output'];
+
+/** The error codes a generation can return in a `TapServerError`. */
+export type TapAiErrorCode =
+  | 'AI_NOT_INCLUDED'
+  | 'AI_LIMIT_REACHED'
+  | 'AI_DISABLED'
+  | 'AI_SUSPENDED'
+  | 'GENERATION_FAILED';
 
 /**
  * The action names in the `TapActionMap` augmentation, which is what
@@ -640,6 +732,7 @@ export type TapChangeKey =
   | 'theme'
   | 'size'
   | 'params'
+  | 'search'
   | 'context'
   | `state:${string}`
   | `storage:${string}`;
@@ -667,7 +760,7 @@ export interface TapInternals {
  * The bridge a mount talks to the host through, which `useTap` returns.
  *
  * @remarks
- * The host replaces `auth`, `project`, `filters`, `theme`, `ui`, `params` and
+ * The host replaces `auth`, `project`, `filters`, `theme`, `ui`, `params`, `search` and
  * `context` with new objects rather than mutating them, so the `useTap*` hooks
  * can compare snapshots by reference. Read a value through its hook when the
  * component has to re-render on a change, and through `tap` when it does not.
@@ -752,6 +845,26 @@ export interface Tap extends TapInternals {
     link(input: TapPurchaseLink): Promise<TapPurchaseLink>;
   };
   server: TapProcedures;
+  ai: {
+    /**
+     * Runs a declared generation on Tappify's model and resolves with its
+     * declared output. Rejects with a `TapServerError`.
+     *
+     * @example
+     * ```ts
+     * import { useTap } from '@tappify/extension-sdk';
+     *
+     * function useDraftDeck() {
+     *   const tap = useTap();
+     *   return (title: string) => tap.ai.generate('draft_deck', { title });
+     * }
+     * ```
+     */
+    generate<G extends GenerationId>(
+      id: G,
+      input: GenerationInput<G>,
+    ): Promise<GenerationOutput<G>>;
+  };
   state: {
     /**
      * Returns the same reference for the same key until `set` replaces it, so
@@ -786,6 +899,8 @@ export interface Tap extends TapInternals {
   context: Record<string, unknown>;
   /** A page's route: `pageId`, `path`, and one key per sub-path segment. */
   params: Record<string, string>;
+  /** The host URL's query string as last-value-wins pairs. */
+  search: Record<string, string>;
   storage: TapStorage;
   telemetry: {
     /** Queued and sent by the host; the call itself does no network work. */

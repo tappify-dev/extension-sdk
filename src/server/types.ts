@@ -140,6 +140,21 @@ export interface MetricsResponse {
   series: MetricsSeries[];
 }
 
+/** A link from a tool response to a page declared by the extension. */
+export interface ToolOpenLink {
+  page: string;
+  /** The page's sub-path, starting with `/`. */
+  path?: string;
+  /** Up to 10 search parameters, with up to 300 characters per value. */
+  search?: Record<string, string>;
+}
+
+/** A tool's card body with an optional link to an extension page. */
+export type ToolResponse<Body extends object = Record<string, unknown>> =
+  Body & {
+    open?: ToolOpenLink;
+  };
+
 /** What a mention route answers with: the items the owner can pick from. */
 export interface MentionItems {
   items: { id: string; label: string }[];
@@ -205,7 +220,10 @@ export interface TappifyHandlerOptions {
   health?: () => TappifyHealth | Promise<TappifyHealth>;
   /** Answers `POST /tappify/metrics` for a connector contribution. */
   metrics?: TappifyRouteHandler<MetricsInput, MetricsResponse>;
-  /** One handler per declared tool, answering `POST /tappify/tools/<id>`. */
+  /**
+   * One handler per declared tool, answering `POST /tappify/tools/<id>`.
+   * A `ToolResponse` can link to one of the extension's pages.
+   */
   tools?: { [T in ToolId]?: TappifyRouteHandler<ToolInput<T>, unknown> };
   /** One handler per declared mention, answering `GET /tappify/mentions/<id>?q=`. */
   mentions?: Record<string, TappifyRouteHandler<{ q: string }, MentionItems>>;

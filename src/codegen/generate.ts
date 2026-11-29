@@ -48,7 +48,11 @@ function pascal(value: string): string {
 }
 
 interface Emitter {
-  declare(preferredName: string, schema: JsonSchema): Promise<string>;
+  declare(
+    preferredName: string,
+    schema: JsonSchema,
+    options?: { ignoreMinAndMaxItems: boolean },
+  ): Promise<string>;
   declarations(): string[];
 }
 
@@ -65,7 +69,7 @@ function createEmitter(
   const blocks: string[] = [];
 
   return {
-    async declare(preferredName, schema) {
+    async declare(preferredName, schema, options) {
       let name = pascal(preferredName);
       let suffix = 2;
       while (used.has(name)) {
@@ -88,6 +92,7 @@ function createEmitter(
         format: true,
         style: STYLE,
         unknownAny: true,
+        ...options,
         ...(resolved.cwd === undefined ? {} : { cwd: resolved.cwd }),
       });
 
@@ -175,6 +180,30 @@ export async function generateTypes(
     }
     augmentations.push(
       `  interface TapProcedureMap {\n${lines.join('\n')}\n  }`,
+    );
+  }
+
+  const generations = contributes.ai?.generations ?? [];
+  if (generations.length > 0) {
+    const lines: string[] = [];
+    const schemaOptions = { ignoreMinAndMaxItems: true };
+    for (const { id, input, output } of generations) {
+      const inputName = await emitter.declare(
+        `${id}Input`,
+        input,
+        schemaOptions,
+      );
+      const outputName = await emitter.declare(
+        `${id}Output`,
+        output,
+        schemaOptions,
+      );
+      lines.push(
+        `    '${id}': { input: ${inputName}; output: ${outputName} };`,
+      );
+    }
+    augmentations.push(
+      `  interface TapGenerationMap {\n${lines.join('\n')}\n  }`,
     );
   }
 

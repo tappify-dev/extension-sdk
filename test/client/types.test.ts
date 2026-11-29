@@ -1,8 +1,13 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type {
   ActionId,
+  GenerationId,
+  GenerationInput,
+  GenerationOutput,
   Tap,
+  TapBrandResult,
   TapChatCard,
+  TapConnectedMetricsResult,
   TapFilters,
   TapProcedureName,
   TapPurchaseLink,
@@ -22,6 +27,23 @@ describe('bridge types', () => {
     expectTypeOf<
       TapResult<{ kind: 'purchases' }>
     >().toEqualTypeOf<TapPurchasesResult>();
+  });
+
+  it('types the connected-metrics and brand queries', () => {
+    expectTypeOf<
+      TapResult<{ kind: 'connected-metrics'; period: '30d' }>
+    >().toEqualTypeOf<TapConnectedMetricsResult>();
+    expectTypeOf<
+      TapResult<{ kind: 'brand' }>
+    >().toEqualTypeOf<TapBrandResult>();
+  });
+
+  it('exposes tap.ai.generate and tap.search', () => {
+    expectTypeOf<Tap['ai']['generate']>().returns.resolves.toBeUnknown();
+    expectTypeOf<Tap['search']>().toEqualTypeOf<Record<string, string>>();
+    expectTypeOf<GenerationId>().toEqualTypeOf<string>();
+    expectTypeOf<GenerationInput<'draft_deck'>>().toBeUnknown();
+    expectTypeOf<GenerationOutput<'draft_deck'>>().toBeUnknown();
   });
 
   it('uses the product and resource IDs as the link input and receipt', () => {
@@ -126,6 +148,8 @@ describe('bridge types', () => {
       { kind: 'revenue', range: { from: '2026-08-01', to: '2026-09-01' } },
       { kind: 'purchases' },
       { kind: 'metrics', period: '30d' },
+      { kind: 'connected-metrics', period: '30d' },
+      { kind: 'brand' },
     ];
 
     expect(queries.map(query => query.kind)).toEqual([
@@ -138,6 +162,8 @@ describe('bridge types', () => {
       'revenue',
       'purchases',
       'metrics',
+      'connected-metrics',
+      'brand',
     ]);
   });
 });

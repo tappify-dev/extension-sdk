@@ -17,6 +17,7 @@ import type {
   TappifyHandlerOptions,
   TappifyHealth,
   TappifyInstall,
+  ToolResponse,
 } from '../server/types';
 import type { WorkServerOperationMap } from '../server/work';
 import {
@@ -145,7 +146,7 @@ export interface TestClient {
   /** Calls the connector's metrics route. */
   metrics(input: MetricsInput): Promise<MetricsResponse>;
   /** Calls one tool by id and returns the card it answered with. */
-  tool(id: string, input: unknown): Promise<unknown>;
+  tool(id: string, input: unknown): Promise<ToolResponse>;
   /** Calls one mention by id, with the query as the `q` parameter. */
   mention(id: string, query: string): Promise<MentionItems>;
   /** Calls one action by id. */
@@ -303,7 +304,12 @@ export function createTestClient(
         '/tappify/metrics',
         envelope(input),
       )) as MetricsResponse,
-    tool: (id, input) => call('POST', `/tappify/tools/${id}`, envelope(input)),
+    tool: async (id, input) =>
+      (await call(
+        'POST',
+        `/tappify/tools/${id}`,
+        envelope(input),
+      )) as ToolResponse,
     mention: async (id, query) =>
       (await call(
         'GET',

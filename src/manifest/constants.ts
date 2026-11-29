@@ -76,6 +76,21 @@ export const SCOPES = [
     requiresJustification: false,
   },
   {
+    key: 'metrics:read',
+    label: 'Read connected metrics',
+    description:
+      'Read the metrics your other extensions sync, including custom ones',
+    requiresSecurityReview: false,
+    requiresJustification: true,
+  },
+  {
+    key: 'brand:read',
+    label: 'Read the brand kit',
+    description: 'Read this project’s colours, fonts and logo',
+    requiresSecurityReview: false,
+    requiresJustification: false,
+  },
+  {
     key: 'alerts:write',
     label: 'Raise alerts and banners',
     description:
@@ -154,6 +169,13 @@ export const SCOPES = [
     description:
       'Add skills, prompt templates and context providers that shape the assistant’s behaviour',
     requiresSecurityReview: false,
+    requiresJustification: true,
+  },
+  {
+    key: 'ai:generate',
+    label: 'Use AI credits',
+    description: 'Use this project’s AI credits',
+    requiresSecurityReview: true,
     requiresJustification: true,
   },
   {
@@ -419,6 +441,13 @@ export const EVENTS = [
 /** Every event Tappify emits, which a mount or a server can subscribe to. */
 export type HostEventName = (typeof EVENTS)[number];
 
+/** Declaration and payload limits for host-run AI generations. */
+export const GENERATION_LIMITS = {
+  perExtension: 5,
+  inputBytes: 64 * 1024,
+  outputBytes: 32 * 1024,
+} as const;
+
 export const SERVED_SDK_MAJORS: readonly number[] = [2];
 
 /** The `kind` of every read `tap.data.query` accepts, one per scope it needs. */
@@ -431,7 +460,9 @@ export type DataQueryKind =
   | 'crashes'
   | 'revenue'
   | 'purchases'
-  | 'metrics';
+  | 'metrics'
+  | 'connected-metrics'
+  | 'brand';
 
 export const QUERY_SCOPES: Record<DataQueryKind, ScopeKey> = {
   project: 'projects:read',
@@ -443,6 +474,8 @@ export const QUERY_SCOPES: Record<DataQueryKind, ScopeKey> = {
   revenue: 'revenue:read',
   purchases: 'purchases:read',
   metrics: 'metrics:write',
+  'connected-metrics': 'metrics:read',
+  brand: 'brand:read',
 };
 
 /**

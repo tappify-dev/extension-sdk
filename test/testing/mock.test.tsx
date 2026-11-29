@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useTap } from '../../src/client/context';
-import { TapError } from '../../src/client/errors';
+import { TapError, TapServerError } from '../../src/client/errors';
 import {
   installPrefix,
   procedurePrefix,
@@ -11,16 +11,18 @@ import {
   useTapStorage,
 } from '../../src/client/query';
 import {
+  answerFixtureQuery,
+  brandFixture,
+  connectedMetricsFixture,
+  createTapMock,
+  fixtureKeywords,
+  fixtures,
+  renderWithTap,
+} from '../../src/testing';
+import {
   clearTapPortals,
   installHostTheme,
 } from '../../src/testing/environment';
-import {
-  answerFixtureQuery,
-  fixtureKeywords,
-  fixtures,
-} from '../../src/testing/fixtures';
-import { createTapMock } from '../../src/testing/mock';
-import { renderWithTap } from '../../src/testing/render';
 
 describe('fixtures', () => {
   it('answers every query kind with sandbox data', () => {
@@ -75,6 +77,54 @@ describe('fixtures', () => {
 });
 
 describe('createTapMock', () => {
+  it('answers connected-metrics from an isolated copy of the fixture', async () => {
+    const { tap } = createTapMock({ scopes: ['metrics:read'] });
+    const result = await tap.data.query({
+      kind: 'connected-metrics',
+      period: '7d',
+    });
+    expect(result).toEqual(connectedMetricsFixture);
+    expect(result.metrics[0].standard).toBe('subscriptions.mrr');
+    expect(result.metrics[0].source).not.toBe(
+      connectedMetricsFixture.metrics[0].source,
+    );
+  });
+
+  it('answers brand from an isolated copy of the fixture', async () => {
+    const { tap } = createTapMock({ scopes: ['brand:read'] });
+    const result = await tap.data.query({ kind: 'brand' });
+    expect(result).toEqual(brandFixture);
+    expect(result.colors).not.toBe(brandFixture.colors);
+  });
+
+  it('passes generation input to the configured handler and returns its output', async () => {
+    const draft = vi.fn(async (input: unknown) => ({ slides: [input] }));
+    const { tap } = createTapMock({ generations: { draft_deck: draft } });
+    const input = { title: 'Seed pitch' };
+    await expect(tap.ai.generate('draft_deck', input)).resolves.toEqual({
+      slides: [input],
+    });
+    expect(draft).toHaveBeenCalledExactlyOnceWith(input);
+  });
+
+  it.each(['missing_deck', 'constructor'])(
+    'rejects an undeclared generation %s',
+    async id => {
+      const { tap } = createTapMock({
+        generations: { draft_deck: () => ({ slides: [] }) },
+      });
+      await expect(tap.ai.generate(id, {})).rejects.toSatisfy(
+        (error: unknown) =>
+          TapServerError.is(error) && error.code === 'GENERATION_FAILED',
+      );
+    },
+  );
+
+  it('backs tap.search with the specified search parameters', () => {
+    const { tap } = createTapMock({ search: { template: 'seed', note: '' } });
+    expect(tap.search).toEqual({ template: 'seed', note: '' });
+  });
+
   it('records navigation, toasts, chats, actions and telemetry', async () => {
     const mock = createTapMock();
 

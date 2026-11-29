@@ -11,6 +11,7 @@ export {
   useTapFilters,
   useTapParams,
   useTapProject,
+  useTapSearch,
   useTapSize,
   useTapState,
   useTapTheme,

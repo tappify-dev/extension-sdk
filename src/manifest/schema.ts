@@ -9,6 +9,7 @@ import {
   CHAT_DESTINATION_MODES,
   CRASHES_OPERATIONS,
   EVENTS,
+  GENERATION_LIMITS,
   KEYWORD_DATA_OPERATIONS,
   KEYWORD_DATA_PLATFORMS,
   PAGE_KEYS,
@@ -19,6 +20,7 @@ import {
   findScope,
   slotsForPage,
 } from './constants';
+import { generationSchemaIssues } from './generation-schema';
 import {
   STANDARD_METRICS,
   STANDARD_METRIC_KEYS,
@@ -418,6 +420,12 @@ const connectorContribution = z
                 'The standard metric this one reports. Tappify features read standard metrics without knowing which extension supplied them.',
               )
               .optional(),
+            private: z
+              .boolean()
+              .describe(
+                "Keeps this metric out of other extensions' `connected-metrics` reads.",
+              )
+              .optional(),
             restateDays: z
               .number()
               .int()
@@ -455,8 +463,44 @@ const webhookContribution = z
   })
   .strict();
 
+const generationSchema = z
+  .record(z.string(), z.unknown(), {
+    error: 'A generation schema is an object at the root.',
+  })
+  .superRefine((schema, ctx) => {
+    for (const message of generationSchemaIssues(schema)) {
+      ctx.addIssue({ code: 'custom', message });
+    }
+  })
+  .describe('An object at the root, using the generation JSON Schema subset.');
+
 const aiContribution = z
   .object({
+    generations: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/),
+            description: z.string().min(10).max(200),
+            instructions: z
+              .string()
+              .min(1)
+              .max(200)
+              .regex(/\.(?:md|markdown)$/i)
+              .describe(
+                'The markdown file in the bundle, as a path relative to the manifest. At most 4,000 words.',
+              ),
+            input: generationSchema,
+            output: generationSchema,
+          })
+          .strict(),
+      )
+      .max(
+        GENERATION_LIMITS.perExtension,
+        'An extension declares at most 5 generations.',
+      )
+      .describe('Host-run AI generations. Needs the `ai:generate` scope.')
+      .optional(),
     tools: z
       .array(
         z
@@ -1554,6 +1598,14 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
   ).entries()) {
     const path = ['contributes', 'connector', 'metrics', index];
     if (isStandardMetricKey(metric.standard)) {
+      if (metric.private) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [...path, 'private'],
+          message:
+            'A metric that reports a standard key is read by Tappify features and cannot be private.',
+        });
+      }
       const expected = STANDARD_METRICS[metric.standard];
       if (metric.unit !== expected.unit) {
         ctx.addIssue({
@@ -1681,6 +1733,26 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
       ['scopes'],
       'skills, prompts and context providers shape the assistant.',
     );
+  }
+
+  if (ai?.generations?.length && !granted.has('ai:generate')) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['scopes'],
+      message:
+        'Add the "ai:generate" scope: generations spend the project’s AI credits.',
+    });
+  }
+  const generationIds = new Set<string>();
+  for (const [index, generation] of (ai?.generations ?? []).entries()) {
+    if (generationIds.has(generation.id)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['contributes', 'ai', 'generations', index, 'id'],
+        message: `Generation ids are unique: "${generation.id}" appears twice.`,
+      });
+    }
+    generationIds.add(generation.id);
   }
 
   const toolIds = new Set((ai?.tools ?? []).map(tool => tool.id));
@@ -1812,7 +1884,11 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
     contributes.chat !== undefined ||
     contributes.connector !== undefined ||
     (contributes.webhooks?.length ?? 0) > 0 ||
-    ai !== undefined ||
+    (ai !== undefined &&
+      (ai.generations === undefined ||
+        Object.entries(ai).some(
+          ([key, value]) => key !== 'generations' && value !== undefined,
+        ))) ||
     contributes.work !== undefined ||
     manifest.server?.procedures !== undefined;
 

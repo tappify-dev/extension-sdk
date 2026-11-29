@@ -9,6 +9,7 @@ export {
   CHAT_DESTINATION_MODES,
   CRASHES_OPERATIONS,
   EVENTS,
+  GENERATION_LIMITS,
   KEYWORD_DATA_OPERATIONS,
   KEYWORD_DATA_PLATFORMS,
   KINDS,
@@ -53,6 +54,7 @@ export {
   remoteName,
   uiContributions,
 } from './manifest/define';
+export { generationSchemaIssues } from './manifest/generation-schema';
 export {
   manifestJsonSchema,
   manifestSchema,

@@ -7,6 +7,7 @@ import {
   useTapFilters,
   useTapParams,
   useTapProject,
+  useTapSearch,
   useTapSize,
   useTapState,
   useTapTheme,
@@ -74,6 +75,35 @@ describe('reactive hooks', () => {
 
     expect(screen.getByTestId('pageId')).toHaveTextContent('explore');
     expect(screen.getByTestId('size')).toHaveTextContent('slot');
+  });
+
+  it('reads search values and re-renders when the host updates them', () => {
+    function SearchProbe(): ReactElement {
+      const search = useTapSearch();
+      return (
+        <span>
+          {search.template}:{search.kpis}:{search.note ?? 'missing'}
+        </span>
+      );
+    }
+
+    const harness = createStubTap({
+      search: { template: 'seed', kpis: 'mrr,downloads' },
+    });
+    render(
+      <TapHostProvider tap={harness.tap}>
+        <SearchProbe />
+      </TapHostProvider>,
+    );
+    expect(screen.getByText('seed:mrr,downloads:missing')).toBeInTheDocument();
+
+    act(() => {
+      harness.tap.search = Object.fromEntries(
+        new URLSearchParams('template=seed&template=series-a&kpis=mrr&note='),
+      );
+      harness.emit('search');
+    });
+    expect(screen.getByText('series-a:mrr:')).toBeInTheDocument();
   });
 
   it('shares state between mounts of the same install', () => {

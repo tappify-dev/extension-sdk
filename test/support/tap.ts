@@ -76,6 +76,9 @@ export function createStubTap(overrides: Partial<Tap> = {}): TapStub {
       link: () => Promise.reject(new Error('no product links in this stub')),
     },
     server: {},
+    ai: {
+      generate: () => Promise.reject(new Error('no generations in this stub')),
+    },
     state: {
       get: <T>(key: string): T | undefined => {
         const value = state.get(key);
@@ -98,6 +101,7 @@ export function createStubTap(overrides: Partial<Tap> = {}): TapStub {
     },
     context: {},
     params: {},
+    search: {},
     storage: {},
     telemetry: { event: () => undefined },
     actions: {

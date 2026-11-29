@@ -75,7 +75,7 @@
     },
     "scopes": {
       "minItems": 1,
-      "maxItems": 28,
+      "maxItems": 31,
       "type": "array",
       "items": {
         "type": "object",
@@ -93,6 +93,8 @@
               "builds:read",
               "revenue:read",
               "metrics:write",
+              "metrics:read",
+              "brand:read",
               "alerts:write",
               "insights:write",
               "ai:tools",
@@ -104,6 +106,7 @@
               "storage:write",
               "messaging:send",
               "ai:skills",
+              "ai:generate",
               "ads:sync",
               "ads:manage",
               "keywords:write",
@@ -654,6 +657,10 @@
                     ],
                     "description": "The standard metric this one reports. Tappify features read standard metrics without knowing which extension supplied them."
                   },
+                  "private": {
+                    "type": "boolean",
+                    "description": "Keeps this metric out of other extensions' `connected-metrics` reads."
+                  },
                   "restateDays": {
                     "type": "integer",
                     "minimum": 0,
@@ -703,6 +710,56 @@
         "ai": {
           "type": "object",
           "properties": {
+            "generations": {
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{1,39}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 200
+                  },
+                  "instructions": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\.(?:md|markdown)$",
+                    "description": "The markdown file in the bundle, as a path relative to the manifest. At most 4,000 words."
+                  },
+                  "input": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {},
+                    "description": "An object at the root, using the generation JSON Schema subset."
+                  },
+                  "output": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {},
+                    "description": "An object at the root, using the generation JSON Schema subset."
+                  }
+                },
+                "required": [
+                  "id",
+                  "description",
+                  "instructions",
+                  "input",
+                  "output"
+                ],
+                "additionalProperties": false
+              },
+              "description": "Host-run AI generations. Needs the `ai:generate` scope."
+            },
             "tools": {
               "maxItems": 15,
               "type": "array",
@@ -825,6 +882,8 @@
                       "builds:read",
                       "revenue:read",
                       "metrics:write",
+                      "metrics:read",
+                      "brand:read",
                       "alerts:write",
                       "insights:write",
                       "ai:tools",
@@ -836,6 +895,7 @@
                       "storage:write",
                       "messaging:send",
                       "ai:skills",
+                      "ai:generate",
                       "ads:sync",
                       "ads:manage",
                       "keywords:write",

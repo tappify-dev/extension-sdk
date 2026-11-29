@@ -379,6 +379,70 @@ describe('generateTypes', () => {
     );
   });
 
+  it('types generation input and output in the SDK module', async () => {
+    const declared = manifest();
+    const schema = {
+      type: 'object',
+      additionalProperties: false,
+      required: ['title'],
+      properties: {
+        title: { type: 'string', maxLength: 80 },
+        bullets: { type: 'array', maxItems: 5, items: { type: 'string' } },
+      },
+    };
+    declared.contributes.ai = {
+      ...declared.contributes.ai,
+      generations: [
+        {
+          id: 'draft_deck',
+          description: 'Drafts the story slides of a deck.',
+          instructions: 'ai/draft-deck.md',
+          input: schema,
+          output: schema,
+        },
+      ],
+    };
+
+    const output = await generateTypes({
+      manifest: declared,
+      readSchemaFile: path => schemas[path],
+    });
+
+    expect(output).toContain("declare module '@tappify/extension-sdk' {");
+    expect(output).toContain('interface TapGenerationMap {');
+    expect(output).toContain(
+      "'draft_deck': { input: DraftDeckInput; output: DraftDeckOutput };",
+    );
+    for (const name of ['DraftDeckInput', 'DraftDeckOutput']) {
+      expect(output).toMatch(
+        new RegExp(
+          `export interface ${name} \\{[^}]*title: string;[^}]*bullets\\?: string\\[\\];`,
+        ),
+      );
+    }
+
+    expect(
+      compileGenerated(
+        output,
+        `import type { Tap } from '@tappify/extension-sdk';
+
+export async function draft(tap: Tap, bullets: string[]): Promise<string> {
+  const deck = await tap.ai.generate('draft_deck', { title: 'Seed pitch', bullets });
+  // @ts-expect-error the generation needs a title
+  await tap.ai.generate('draft_deck', { bullets });
+  // @ts-expect-error the manifest declares no other generation
+  await tap.ai.generate('unknown', { title: 'Seed pitch' });
+  return deck.title;
+}
+`,
+      ),
+    ).toEqual([]);
+  });
+
+  it('omits TapGenerationMap when the manifest declares no generations', async () => {
+    expect(await generate()).not.toContain('TapGenerationMap');
+  });
+
   it('quotes dashed ids so they survive as map keys', async () => {
     const dashed = manifest();
     const ai = dashed.contributes.ai;
