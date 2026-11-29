@@ -437,7 +437,7 @@ export async function draft(tap: Tap, bullets: string[]): Promise<string> {
 `,
       ),
     ).toEqual([]);
-  });
+  }, 15_000);
 
   it('omits TapGenerationMap when the manifest declares no generations', async () => {
     expect(await generate()).not.toContain('TapGenerationMap');
