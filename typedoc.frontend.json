@@ -13,6 +13,7 @@
     "PageDefinition",
     "SLOTS",
     "ScopeDefinition",
+    "TapGenerationEntries",
     "TapProcedureEntries"
   ]
 }
