@@ -6,7 +6,8 @@ import {
   KEYWORD_DATA_OPERATIONS,
 } from '../manifest/constants';
 import { SERVER_ERROR_CODES, type TapServerErrorCode } from './codes';
-import { verifyTappifyToken } from './token';
+import { createStorage } from './storage';
+import { DEFAULT_JWKS_URL, verifyTappifyToken } from './token';
 import type {
   AdsOperation,
   ChatOperation,
@@ -420,6 +421,14 @@ export function createTappifyHandler(
         input: matched.input,
         credentials: toCredentials(payload),
         documents: documents as TappifyDocuments,
+        storage: createStorage({
+          baseUrl:
+            options.baseUrl ??
+            new URL(options.jwksUrl ?? DEFAULT_JWKS_URL).origin,
+          installId: claims.installId,
+          token,
+          fetch: options.fetch ?? fetch,
+        }),
         event: matched.event,
         eventId,
         claims,

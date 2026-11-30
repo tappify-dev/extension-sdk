@@ -41,6 +41,7 @@ describe('registry mirror', () => {
       'metrics:write',
       'metrics:read',
       'brand:read',
+      'members:read',
       'alerts:write',
       'insights:write',
       'ai:tools',
@@ -88,6 +89,7 @@ describe('registry mirror', () => {
   it('maps the new queries to their scopes', () => {
     expect(QUERY_SCOPES['connected-metrics']).toBe('metrics:read');
     expect(QUERY_SCOPES.brand).toBe('brand:read');
+    expect(QUERY_SCOPES.members).toBe('members:read');
   });
 
   it('describes the purchase grants', () => {
@@ -185,6 +187,7 @@ describe('registry mirror', () => {
     ).toEqual([
       'revenue:read',
       'metrics:read',
+      'members:read',
       'alerts:write',
       'insights:write',
       'ai:actions',
@@ -334,6 +337,7 @@ describe('registry mirror', () => {
       metrics: 'metrics:write',
       'connected-metrics': 'metrics:read',
       brand: 'brand:read',
+      members: 'members:read',
     });
   });
 

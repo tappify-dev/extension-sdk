@@ -91,6 +91,14 @@ export const SCOPES = [
     requiresJustification: false,
   },
   {
+    key: 'members:read',
+    label: 'See who is in the workspace',
+    description:
+      'Read the names and access levels of the people in the workspace, without email addresses',
+    requiresSecurityReview: false,
+    requiresJustification: true,
+  },
+  {
     key: 'alerts:write',
     label: 'Raise alerts and banners',
     description:
@@ -462,7 +470,8 @@ export type DataQueryKind =
   | 'purchases'
   | 'metrics'
   | 'connected-metrics'
-  | 'brand';
+  | 'brand'
+  | 'members';
 
 export const QUERY_SCOPES: Record<DataQueryKind, ScopeKey> = {
   project: 'projects:read',
@@ -476,6 +485,7 @@ export const QUERY_SCOPES: Record<DataQueryKind, ScopeKey> = {
   metrics: 'metrics:write',
   'connected-metrics': 'metrics:read',
   brand: 'brand:read',
+  members: 'members:read',
 };
 
 /**

@@ -75,7 +75,7 @@
     },
     "scopes": {
       "minItems": 1,
-      "maxItems": 31,
+      "maxItems": 32,
       "type": "array",
       "items": {
         "type": "object",
@@ -95,6 +95,7 @@
               "metrics:write",
               "metrics:read",
               "brand:read",
+              "members:read",
               "alerts:write",
               "insights:write",
               "ai:tools",
@@ -884,6 +885,7 @@
                       "metrics:write",
                       "metrics:read",
                       "brand:read",
+                      "members:read",
                       "alerts:write",
                       "insights:write",
                       "ai:tools",

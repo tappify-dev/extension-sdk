@@ -22,6 +22,7 @@ import type {
   KeywordSuggestionsInput,
   KeywordSuggestionsResult,
 } from './keywords';
+import type { TappifyStorage } from './storage';
 import type { WorkServerOperationMap } from './work';
 
 /** Which install made the call, as the token's claims name it. */
@@ -83,6 +84,8 @@ export interface TappifyRequest<TInput = unknown, TEvent = unknown> {
   input: TInput;
   credentials: TapCredentialValues;
   documents: TappifyDocuments;
+  /** The install's id-keyed collections; writes work only in an action handler. */
+  storage: TappifyStorage;
   /** The event payload on an events route, and `undefined` on every other. */
   event: TEvent | undefined;
   /** The idempotency key from `X-Tappify-Event-Id`; deduplicate writes on it. */
@@ -216,6 +219,13 @@ export interface TappifyHandlerOptions {
   jwks?: JSONWebKeySet;
   /** The prefix your framework mounts the handler under, such as `/api`. */
   basePath?: string;
+  /**
+   * The Tappify origin `storage` calls. Defaults to the origin of `jwksUrl`, so
+   * it follows the environment that is calling you.
+   */
+  baseUrl?: string;
+  /** A `fetch` of your own for `storage`, for a test or a proxy. */
+  fetch?: typeof fetch;
   /** Answers `GET /tappify/health`. Left out, the route answers `{ ok: true }`. */
   health?: () => TappifyHealth | Promise<TappifyHealth>;
   /** Answers `POST /tappify/metrics` for a connector contribution. */

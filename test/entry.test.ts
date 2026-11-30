@@ -158,6 +158,7 @@ describe('public entries', () => {
         'fixtureSeries',
         'fixtures',
         'installHostTheme',
+        'membersFixture',
         'registerTapMatchers',
         'renderWithTap',
         'signTestToken',

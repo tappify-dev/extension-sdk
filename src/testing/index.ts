@@ -25,6 +25,7 @@ export {
   fixtureReviews,
   fixtureSeries,
   fixtures,
+  membersFixture,
 } from './fixtures';
 export type { TapFixtures } from './fixtures';
 export {

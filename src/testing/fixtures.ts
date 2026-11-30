@@ -5,6 +5,7 @@ import type {
   TapCrashesResult,
   TapKeyword,
   TapListing,
+  TapMembersResult,
   TapMetricsResult,
   TapProjectResult,
   TapPurchasesResult,
@@ -351,6 +352,15 @@ export const brandFixture: TapBrandResult = {
   logoDark: null,
 };
 
+/** The people in Northlight's workspace. */
+export const membersFixture: TapMembersResult = {
+  members: [
+    { name: 'Ada Morgan', role: 'owner' },
+    { name: 'Jonas Berg', role: 'admin' },
+    { name: 'Mei Park', role: 'member' },
+  ],
+};
+
 /** The shape of `fixtures`: every sandbox fixture under one name. */
 export interface TapFixtures {
   project: TapProjectResult;
@@ -365,6 +375,7 @@ export interface TapFixtures {
   metrics: TapMetricsResult;
   connectedMetrics: TapConnectedMetricsResult;
   brand: TapBrandResult;
+  members: TapMembersResult;
   /** `fixtureSeries`, so a series is built per metric rather than held. */
   series(metric: TapSeriesMetric): TapSeriesResult;
 }
@@ -401,6 +412,7 @@ export const fixtures: TapFixtures = {
   metrics: fixtureMetrics,
   connectedMetrics: connectedMetricsFixture,
   brand: brandFixture,
+  members: membersFixture,
   series: fixtureSeries,
 };
 
@@ -452,5 +464,7 @@ export function answerFixtureQuery<Q extends TapQuery>(query: Q): TapResult<Q> {
       return structuredClone(connectedMetricsFixture) as TapResult<Q>;
     case 'brand':
       return structuredClone(brandFixture) as TapResult<Q>;
+    case 'members':
+      return structuredClone(membersFixture) as TapResult<Q>;
   }
 }

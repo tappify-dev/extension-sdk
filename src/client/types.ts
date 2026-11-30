@@ -173,7 +173,8 @@ export type TapQuery =
       period: TapMetricsPeriod;
       platform?: TapPlatform;
     }
-  | { kind: 'brand' };
+  | { kind: 'brand' }
+  | { kind: 'members' };
 
 /** The period a `metrics` or `connected-metrics` query covers, ending yesterday in UTC. */
 export type TapMetricsPeriod = '7d' | '30d' | '90d';
@@ -353,6 +354,35 @@ export interface TapBrandResult {
   logoDark: { url: string } | null;
 }
 
+/** One person in the workspace, as a `members` query lists them. */
+export interface TapMember {
+  /** The person's first and last name as they set them in Tappify. */
+  name: string;
+  /** Their access level in the workspace, such as `owner`, `admin` or `member`. */
+  role: string;
+}
+
+/**
+ * What a `members` query answers with: the active people in the workspace who
+ * have set a name, owners and admins first. Needs the `members:read` scope, and
+ * carries no email address or photo.
+ *
+ * @example
+ * ```ts
+ * import { useTapQuery } from '@tappify/extension-sdk';
+ *
+ * function useFounderNames(): string[] {
+ *   const { data } = useTapQuery({ kind: 'members' });
+ *   return (data?.members ?? [])
+ *     .filter(member => member.role === 'owner')
+ *     .map(member => member.name);
+ * }
+ * ```
+ */
+export interface TapMembersResult {
+  members: TapMember[];
+}
+
 /** The input and receipt for linking an extension resource to a product. */
 export interface TapPurchaseLink {
   /** The catalogue product's `id`. */
@@ -389,7 +419,9 @@ export type TapResult<Q extends TapQuery> = Q extends { kind: 'project' }
                     ? TapConnectedMetricsResult
                     : Q extends { kind: 'brand' }
                       ? TapBrandResult
-                      : never;
+                      : Q extends { kind: 'members' }
+                        ? TapMembersResult
+                        : never;
 
 /**
  * The handle `tap.storage.<name>` exposes for a singleton collection, which holds
