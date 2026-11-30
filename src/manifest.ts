@@ -68,4 +68,5 @@ export {
   isStandardMetricKey,
 } from './manifest/standard-metrics';
 export type { StandardMetricKey } from './manifest/standard-metrics';
+export { toolOpenIssues } from './manifest/tool-open';
 export type * from './manifest/types';

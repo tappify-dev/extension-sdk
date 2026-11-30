@@ -1,4 +1,5 @@
 import { CARD_KEYS } from '../manifest/constants';
+import { toolOpenIssues } from '../manifest/tool-open';
 import type { MetricDeclaration, ToolDeclaration } from '../manifest/types';
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -176,40 +177,6 @@ export function validateToolResponse(
     );
 
   if (body.open === undefined) return issues;
-  const open = record(body.open);
-  if (open === null || Array.isArray(open)) {
-    issues.push('open is an object.');
-    return issues;
-  }
 
-  if (typeof open.page !== 'string' || open.page.length === 0) {
-    issues.push('open.page is a non-empty string.');
-  } else if (pages && !pages.includes(open.page)) {
-    issues.push(
-      `open.page "${open.page}" is not a page this extension declares.`,
-    );
-  }
-  if (
-    open.path !== undefined &&
-    (typeof open.path !== 'string' || !open.path.startsWith('/'))
-  ) {
-    issues.push('open.path starts with "/".');
-  }
-  if (open.search === undefined) return issues;
-
-  const search = record(open.search);
-  if (search === null || Array.isArray(search)) {
-    issues.push('open.search is an object.');
-    return issues;
-  }
-  const entries = Object.entries(search);
-  if (entries.length > 10) issues.push('open.search has at most 10 keys.');
-  for (const [key, entry] of entries) {
-    if (typeof entry !== 'string') {
-      issues.push(`open.search.${key} is a string.`);
-    } else if (entry.length > 300) {
-      issues.push(`open.search.${key} is longer than 300 characters.`);
-    }
-  }
-  return issues;
+  return [...issues, ...toolOpenIssues(body.open, pages)];
 }
