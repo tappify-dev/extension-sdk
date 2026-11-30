@@ -1,3 +1,9 @@
+## [2.1.0-beta.18](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.17...v2.1.0-beta.18) (2026-11-30)
+
+### Features
+
+- **server:** sync state a connector hands back on its next sync ([3eba25a](https://github.com/tappify-dev/extension-sdk/commit/3eba25a2850b110987cca806b40210165c18389a))
+
 ## [2.1.0-beta.17](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.16...v2.1.0-beta.17) (2026-11-30)
 
 ### Features
