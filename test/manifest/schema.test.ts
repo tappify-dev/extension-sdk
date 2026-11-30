@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
-import { workManifestWarnings } from '../../src/manifest';
+import { connectorVendorAuth, workManifestWarnings } from '../../src/manifest';
 import {
   AI_INPUT_SCHEMA_MAX_BYTES,
   AI_SCHEMA_TEXT_MAX,
@@ -177,6 +177,65 @@ describe('connector OAuth token request encoding', () => {
     expectTypeOf<
       NonNullable<ConnectorAuth['oauth']>['tokenRequestEncoding']
     >().toEqualTypeOf<OAuthTokenRequestEncoding | undefined>();
+  });
+});
+
+describe('vendor-held connector OAuth', () => {
+  const vendorAuth = {
+    method: 'oauth',
+    provider: 'acme',
+    scopes: ['metrics:read'],
+  };
+  const ownerOAuth = {
+    authorizationUrl: 'https://provider.example/authorize',
+    tokenUrl: 'https://provider.example/token',
+    scopes: ['metrics:read'],
+  };
+  const fields = [
+    { name: 'key', label: 'API key', type: 'password', required: true },
+  ];
+
+  function withAuth(auth: unknown) {
+    const manifest = base();
+    manifest.server = { baseUrl: 'https://extension.example' };
+    return {
+      ...manifest,
+      contributes: { ...manifest.contributes, connector: { auth } },
+    };
+  }
+
+  it.each([['metrics:read'], []].map(scopes => ({ scopes })))(
+    'accepts vendor auth with $scopes scopes',
+    ({ scopes }) => {
+      const manifest = manifestSchema.parse(
+        withAuth({ ...vendorAuth, scopes }),
+      );
+
+      expect(connectorVendorAuth(manifest)).toEqual({
+        provider: 'acme',
+        scopes,
+      });
+    },
+  );
+
+  it.each([
+    { ...vendorAuth, oauth: ownerOAuth },
+    { ...vendorAuth, fields },
+    { ...vendorAuth, method: 'api_key' },
+    { method: 'oauth', provider: 'acme' },
+    { method: 'oauth', scopes: [] },
+  ])('rejects an incompatible or incomplete vendor declaration %j', auth => {
+    expect(manifestSchema.safeParse(withAuth(auth)).success).toBe(false);
+  });
+
+  it.each([
+    { method: 'none' },
+    { method: 'api_key', fields },
+    { method: 'oauth', oauth: ownerOAuth },
+  ])('keeps existing connector auth %j', auth => {
+    expect(
+      manifestSchema.parse(withAuth(auth)).contributes.connector?.auth,
+    ).toEqual(auth);
   });
 });
 
