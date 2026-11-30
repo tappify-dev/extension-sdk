@@ -1,3 +1,9 @@
+## [2.1.0-beta.12](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.11...v2.1.0-beta.12) (2026-11-30)
+
+### Features
+
+- **manifest:** organization installs may contribute pages and tabs ([80f1f61](https://github.com/tappify-dev/extension-sdk/commit/80f1f610a36342c5926e634951d20827b6fa1c5c))
+
 ## [2.1.0-beta.11](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.10...v2.1.0-beta.11) (2026-11-30)
 
 ### Features
