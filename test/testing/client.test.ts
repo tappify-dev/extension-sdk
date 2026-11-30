@@ -364,6 +364,36 @@ describe('response validators', () => {
     expect(validateMetricsResponse({}, declared)[0]).toContain('"series"');
   });
 
+  describe('metrics state', () => {
+    it('accepts an object, null or no state', () => {
+      expect(
+        validateMetricsResponse({ series: [], state: { reportId: 'r-1' } }, []),
+      ).toEqual([]);
+      expect(validateMetricsResponse({ series: [], state: null }, [])).toEqual(
+        [],
+      );
+      expect(validateMetricsResponse({ series: [] }, [])).toEqual([]);
+    });
+
+    it('rejects a state that is not an object', () => {
+      expect(
+        validateMetricsResponse({ series: [], state: ['r-1'] }, [])[0],
+      ).toContain('"state" must be an object or null');
+      expect(
+        validateMetricsResponse({ series: [], state: 'r-1' }, [])[0],
+      ).toContain('"state" must be an object or null');
+    });
+
+    it('rejects a state over 4096 characters', () => {
+      expect(
+        validateMetricsResponse(
+          { series: [], state: { note: 'x'.repeat(4096) } },
+          [],
+        )[0],
+      ).toContain('over 4096 characters');
+    });
+  });
+
   describe('metrics series platform', () => {
     const declared = [
       {

@@ -122,6 +122,8 @@ export interface MetricsInput {
   metrics: string[];
   from: string;
   to: string;
+  /** The `state` this install's last sync answered with; absent or `null` when it kept none. */
+  state?: Record<string, unknown> | null;
 }
 
 /** One metric's answer inside a `MetricsResponse`. */
@@ -141,6 +143,12 @@ export interface MetricsSeries {
 /** What a connector's metrics route answers with: one series per asked metric. */
 export interface MetricsResponse {
   series: MetricsSeries[];
+  /**
+   * A small note Tappify keeps for this install and sends back as `input.state` on the next sync, such as the ID of a
+   * report the provider is still preparing. Leave it out to keep the stored note; `null` clears it. At most 4096
+   * characters as JSON.
+   */
+  state?: Record<string, unknown> | null;
 }
 
 /** A link from a tool response to a page declared by the extension. */
