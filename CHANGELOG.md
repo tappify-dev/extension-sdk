@@ -1,3 +1,9 @@
+## [2.1.0-beta.17](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.16...v2.1.0-beta.17) (2026-11-30)
+
+### Features
+
+- **testing:** accessibility check and a DOM environment in the SDK ([0ff5e0a](https://github.com/tappify-dev/extension-sdk/commit/0ff5e0a4eca787caf16c527ac3b0306481f340a4))
+
 ## [2.1.0-beta.16](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.15...v2.1.0-beta.16) (2026-11-30)
 
 ### Features
