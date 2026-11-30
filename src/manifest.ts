@@ -56,6 +56,7 @@ export {
 } from './manifest/define';
 export { generationSchemaIssues } from './manifest/generation-schema';
 export {
+  connectorVendorAuth,
   manifestJsonSchema,
   manifestSchema,
   sdkMajors,

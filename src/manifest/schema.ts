@@ -329,6 +329,17 @@ const connectorContribution = z
         method: z
           .enum(['none', 'api_key', 'oauth'])
           .describe('The credential flow owners go through at install.'),
+        provider: z
+          .string()
+          .min(1)
+          .describe('The OAuth provider configured in the vendor portal.')
+          .optional(),
+        scopes: z
+          .array(z.string())
+          .describe(
+            'The scopes requested with vendor-held OAuth. Use an empty list when the provider needs no scope parameter.',
+          )
+          .optional(),
         fields: z
           .array(credentialField)
           .max(20)
@@ -361,6 +372,16 @@ const connectorContribution = z
           .optional(),
       })
       .strict()
+      .refine(
+        auth =>
+          (auth.provider === undefined && auth.scopes === undefined) ||
+          (auth.method === 'oauth' &&
+            auth.provider !== undefined &&
+            auth.scopes !== undefined &&
+            auth.oauth === undefined &&
+            auth.fields === undefined),
+        'Vendor-held OAuth requires method "oauth", provider and scopes, and cannot include oauth or fields.',
+      )
       .describe('How owners authenticate this connector.')
       .optional(),
     sync: z
@@ -2007,6 +2028,20 @@ function isLegacyWork(
   work: NonNullable<ExtensionManifest['contributes']['work']>,
 ): boolean {
   return !('auth' in work);
+}
+
+export function connectorVendorAuth(
+  manifest: ExtensionManifest,
+): { provider: string; scopes: string[] } | null {
+  const auth = manifest.contributes.connector?.auth;
+
+  return auth?.method === 'oauth' &&
+    auth.provider &&
+    auth.scopes &&
+    !auth.oauth &&
+    !auth.fields
+    ? { provider: auth.provider, scopes: auth.scopes }
+    : null;
 }
 
 /** Migration warnings are separate from validation during SDK v2 compatibility. */
