@@ -69,6 +69,8 @@ export type {
   Space,
   StackProps,
 } from './layout';
+export { Menu } from './menu';
+export type { MenuItem, MenuProps } from './menu';
 export { PageHeader } from './page-header';
 export type { PageHeaderProps } from './page-header';
 export { SchemaForm, schemaFields } from './schema-form';

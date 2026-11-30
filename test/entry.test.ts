@@ -72,6 +72,7 @@ describe('public entries', () => {
         'KeyValueList',
         'LineChart',
         'Metric',
+        'Menu',
         'MetricBand',
         'PageHeader',
         'Panel',
