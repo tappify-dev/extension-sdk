@@ -112,6 +112,8 @@ export type OAuthTokenRequestEncoding = 'form' | 'json';
 
 export interface ConnectorAuth {
   method: 'none' | 'api_key' | 'oauth';
+  provider?: string;
+  scopes?: string[];
   fields?: CredentialField[];
   oauth?: {
     authorizationUrl: string;
