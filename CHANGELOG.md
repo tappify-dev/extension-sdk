@@ -1,3 +1,13 @@
+## [2.1.0-beta.14](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.13...v2.1.0-beta.14) (2026-11-30)
+
+### Features
+
+- **server:** storage on every server call and a members query ([2aa605f](https://github.com/tappify-dev/extension-sdk/commit/2aa605fc37b41a47c1da58b15fa98a1b04e0b3d0))
+
+### Bug Fixes
+
+- **server:** a server-side collection type, so the reference documents it ([cff47b8](https://github.com/tappify-dev/extension-sdk/commit/cff47b8fdf3150316c9baa038323d54e6a140992))
+
 ## [2.1.0-beta.13](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.12...v2.1.0-beta.13) (2026-11-30)
 
 ### Features
