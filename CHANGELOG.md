@@ -1,3 +1,9 @@
+## [2.1.0-beta.11](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.10...v2.1.0-beta.11) (2026-11-30)
+
+### Features
+
+- **ui:** add Menu, a button that opens a short list of actions ([cbdc8ac](https://github.com/tappify-dev/extension-sdk/commit/cbdc8ac4a62bce4e0522e871917f6abce6cadc8a))
+
 ## [2.1.0-beta.10](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.9...v2.1.0-beta.10) (2026-11-30)
 
 ### Features
