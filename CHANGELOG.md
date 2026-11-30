@@ -1,3 +1,9 @@
+## [2.1.0-beta.15](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.14...v2.1.0-beta.15) (2026-11-30)
+
+### Features
+
+- **client:** all-time review totals on the reviews result ([1d3ff21](https://github.com/tappify-dev/extension-sdk/commit/1d3ff2121d342a59ef798270a78a7e713c19eee3))
+
 ## [2.1.0-beta.14](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.13...v2.1.0-beta.14) (2026-11-30)
 
 ### Features
