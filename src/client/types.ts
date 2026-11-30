@@ -216,6 +216,11 @@ export interface TapReviewsResult {
    * number of reviews in the range.
    */
   total: number;
+  /**
+   * Every review Tappify has synced for the project, whatever range or country
+   * the query asked for. `averageRating` is null when there are none.
+   */
+  allTime: { count: number; averageRating: number | null };
 }
 
 /** What a `crashes` query answers with. */

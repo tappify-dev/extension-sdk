@@ -176,6 +176,7 @@ export function fixtureSeries(metric: TapSeriesMetric): TapSeriesResult {
 export const fixtureReviews: TapReviewsResult = {
   total: 3,
   averageRating: 3.7,
+  allTime: { count: 1248, averageRating: 4.6 },
   reviews: [
     {
       id: 'rev_1',
