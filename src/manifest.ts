@@ -1,8 +1,17 @@
 export {
+  ADS_CHANGES,
+  ADS_LEVELS,
+  ADS_LEVEL_CHANGES,
+  ADS_SHARED_METRICS,
   CARD_KEYS,
   CATEGORIES,
   CHARTS,
+  CHAT_DESTINATION_MODES,
+  CRASHES_OPERATIONS,
   EVENTS,
+  GENERATION_LIMITS,
+  KEYWORD_DATA_OPERATIONS,
+  KEYWORD_DATA_PLATFORMS,
   KINDS,
   PAGES,
   PAGE_KEYS,
@@ -19,13 +28,20 @@ export {
   slotsForPage,
 } from './manifest/constants';
 export type {
+  AdsChangeKind,
+  AdsLevel,
+  AdsSharedMetric,
+  ChatDestinationMode,
   ContributionKind,
+  CrashesOperation,
   DataQueryKind,
   ExtensionCategory,
   HostChart,
   HostEventName,
   HostPage,
   HostTable,
+  KeywordDataOperation,
+  KeywordDataPlatform,
   PageDefinition,
   ScopeDefinition,
   ScopeKey,
@@ -38,10 +54,19 @@ export {
   remoteName,
   uiContributions,
 } from './manifest/define';
+export { generationSchemaIssues } from './manifest/generation-schema';
 export {
   manifestJsonSchema,
   manifestSchema,
   sdkMajors,
   validateManifest,
+  workManifestWarnings,
 } from './manifest/schema';
+export {
+  STANDARD_METRICS,
+  STANDARD_METRIC_KEYS,
+  isStandardMetricKey,
+} from './manifest/standard-metrics';
+export type { StandardMetricKey } from './manifest/standard-metrics';
+export { toolOpenIssues } from './manifest/tool-open';
 export type * from './manifest/types';

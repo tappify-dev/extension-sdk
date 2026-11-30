@@ -1,25 +1,34 @@
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   build,
   createServer,
+  normalizePath,
   type Plugin,
   type ViteDevServer,
 } from '../../../node_modules/vite/dist/node/index.js';
 import { tappifyExtension } from '../../../src/vite/plugin';
+import { PREVIEW_CLIENT_ID } from '../../../src/vite/preview/plugin';
 
 const fixtureRoot = resolve(__dirname, '../../fixtures/extension');
 const sdkEntry = resolve(__dirname, '../../../src/index.ts');
 const sdkStyles = resolve(__dirname, '../../../src/client/ui/styles.css');
+const sdkBootstrap = resolve(
+  __dirname,
+  '../../../src/vite/preview/bootstrap.ts',
+);
 const sourceSdkExports: Plugin = {
   name: 'test:source-sdk-exports',
   enforce: 'pre',
   resolveId(id) {
     if (id === '@tappify/extension-sdk') return sdkEntry;
-    if (id === '@tappify/extension-sdk/styles.css') return sdkStyles;
-    if (id === '@tappify/extension-sdk/styles.css?inline') {
+    if (id === '@tappify/extension-sdk/vite/preview/bootstrap') {
+      return sdkBootstrap;
+    }
+    if (id === '@tappify/extension-sdk/ui/styles.css') return sdkStyles;
+    if (id === '@tappify/extension-sdk/ui/styles.css?inline') {
       return `${sdkStyles}?inline`;
     }
     return null;
@@ -45,11 +54,19 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map(server => server.close()));
 });
 
-async function listen(root: string, manifest?: Record<string, unknown>) {
+async function listen(
+  root: string,
+  manifest?: Record<string, unknown>,
+  cacheDir?: string,
+) {
   const server = await createServer({
     root,
+    cacheDir,
     logLevel: 'silent',
-    plugins: tappifyExtension({ root, port: 0, manifest: manifest as never }),
+    plugins: [
+      sourceSdkExports,
+      ...tappifyExtension({ root, port: 0, manifest: manifest as never }),
+    ],
   });
   servers.push(server);
   await server.listen();
@@ -84,8 +101,24 @@ describe('local preview Vite server', () => {
     expect(preview.status).toBe(200);
     expect(html).toContain('virtual:tappify-preview/client');
     expect(html).toContain('/@vite/client');
+    expect(html).toContain('<link rel="icon" href="/icon.svg" />');
     expect(remote.status).toBe(200);
     expect(await remote.text()).toContain('fixture_lab');
+  });
+
+  it('uses an external custom Vite cache when loading the React host share', async () => {
+    const cacheDir = mkdtempSync(join(tmpdir(), 'tappify-vite-cache-'));
+    try {
+      const origin = await listen(fixtureRoot, undefined, cacheDir);
+      const client = await fetch(`${origin}/@id/${PREVIEW_CLIENT_ID}`);
+      const source = await client.text();
+      const expected = `/@fs/${normalizePath(cacheDir).replace(/^\/+/, '')}/deps/react.js?tappify=`;
+
+      expect(client.status, source).toBe(200);
+      expect(source).toContain(expected);
+    } finally {
+      rmSync(cacheDir, { recursive: true, force: true });
+    }
   });
 
   it('renders manifest validation issues at root instead of a blank page', async () => {
@@ -129,7 +162,7 @@ describe('local preview Vite server', () => {
       root: fixtureRoot,
       logLevel: 'silent',
       plugins: [sourceSdkExports, ...tappifyExtension({ root: fixtureRoot })],
-      // A published SDK resolves this export to dist/styles.css. The source
+      // A published SDK resolves this export to dist/ui/styles.css. The source
       // checkout has not been built in a clean test job, so model the package
       // root and stylesheet exports from source instead of relying on stale
       // local dist.

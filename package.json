@@ -26,6 +26,11 @@
       "import": "./dist/host.mjs",
       "require": "./dist/host.cjs"
     },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "import": "./dist/ui.mjs",
+      "require": "./dist/ui.cjs"
+    },
     "./vite": {
       "types": "./dist/vite.d.ts",
       "import": "./dist/vite.mjs",
@@ -35,6 +40,11 @@
       "types": "./dist/vite-preview.d.ts",
       "import": "./dist/vite-preview.mjs",
       "require": "./dist/vite-preview.cjs"
+    },
+    "./vite/preview/bootstrap": {
+      "types": "./dist/vite-preview-bootstrap.d.ts",
+      "import": "./dist/vite-preview-bootstrap.mjs",
+      "require": "./dist/vite-preview-bootstrap.cjs"
     },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
@@ -51,12 +61,17 @@
       "import": "./dist/testing/jest.mjs",
       "require": "./dist/testing/jest.cjs"
     },
+    "./testing/server": {
+      "types": "./dist/testing/server.d.ts",
+      "import": "./dist/testing/server.mjs",
+      "require": "./dist/testing/server.cjs"
+    },
     "./codegen": {
       "types": "./dist/codegen.d.ts",
       "import": "./dist/codegen.mjs",
       "require": "./dist/codegen.cjs"
     },
-    "./styles.css": "./dist/styles.css",
+    "./ui/styles.css": "./dist/ui/styles.css",
     "./schema/extension-v2.json": "./schema/extension-v2.json",
     "./package.json": "./package.json"
   },

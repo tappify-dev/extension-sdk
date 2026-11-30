@@ -5,58 +5,31 @@ import type {
   ScopeKey,
   SlotId,
 } from '../manifest/constants';
+import type { StandardMetricKey } from '../manifest/standard-metrics';
 
 export type { DataQueryKind, HostEventName, HostPage, ScopeKey, SlotId };
 
-/**
- * The storage collections the manifest declares, keyed by collection name, which
- * `tappify extension types` writes into `src/tappify.d.ts`.
- */
+/** The extension's storage collections, keyed by collection name. */
 export interface TapStorageMap {}
-/**
- * The procedures the manifest declares, each with its `input` and `output` type,
- * which `tappify extension types` writes into `src/tappify.d.ts`.
- */
+/** The extension's procedures, each with its `input` and `output` type. */
 export interface TapProcedureMap {}
-/**
- * The actions the manifest declares, each with its `input` type, which
- * `tappify extension types` writes into `src/tappify.d.ts`.
- */
+/** The extension's generations, each with its `input` and `output` type. */
+export interface TapGenerationMap {}
+/** The extension's actions, each with its `input` type. */
 export interface TapActionMap {}
-/**
- * The tools the manifest declares, each with its `input` type, which
- * `tappify extension types` writes into `src/tappify.d.ts`.
- */
+/** The extension's assistant tools, each with its `input` type. */
 export interface TapToolMap {}
-/**
- * The prompts the manifest declares, each with its `input` type, which
- * `tappify extension types` writes into `src/tappify.d.ts`.
- */
+/** The extension's assistant prompts, each with its `input` type. */
 export interface TapPromptMap {}
-/**
- * The webhook events the manifest declares, keyed by event name and typed by
- * payload, which `tappify extension types` writes into `src/tappify.d.ts`.
- */
+/** The extension's webhook events, keyed by event name and payload type. */
 export interface TapWebhookMap {}
-/**
- * The narrowed payload types for the Tappify events the manifest subscribes to,
- * which `tappify extension types` writes into `src/tappify.d.ts`.
- */
+/** The payload types for the Tappify events the extension subscribes to. */
 export interface TapHostEventMap {}
-/**
- * The telemetry event names the manifest declares, which
- * `tappify extension types` writes into `src/tappify.d.ts`.
- */
+/** The telemetry event names declared by the extension. */
 export interface TapTelemetryEvents {}
-/**
- * The settings document the settings contribution's schema describes, which
- * `tappify extension types` writes into `src/tappify.d.ts`.
- */
+/** The value shape declared by the extension's settings schema. */
 export interface TapSettings {}
-/**
- * The credential names the manifest declares, which `tappify extension types`
- * writes into `src/tappify.d.ts`.
- */
+/** The credential values declared by the extension's connector. */
 export interface TapCredentials {}
 
 /** One of the two stores an owner's app ships to. */
@@ -192,7 +165,19 @@ export type TapQuery =
   | { kind: 'listing' }
   | { kind: 'reviews'; range: TapDateRange }
   | { kind: 'crashes'; range: TapDateRange }
-  | { kind: 'revenue'; range: TapDateRange };
+  | { kind: 'revenue'; range: TapDateRange }
+  | { kind: 'purchases' }
+  | { kind: 'metrics'; period: TapMetricsPeriod; platform?: TapPlatform }
+  | {
+      kind: 'connected-metrics';
+      period: TapMetricsPeriod;
+      platform?: TapPlatform;
+    }
+  | { kind: 'brand' }
+  | { kind: 'members' };
+
+/** The period a `metrics` or `connected-metrics` query covers, ending yesterday in UTC. */
+export type TapMetricsPeriod = '7d' | '30d' | '90d';
 
 /** What a `project` query answers with. */
 export interface TapProjectResult {
@@ -231,6 +216,11 @@ export interface TapReviewsResult {
    * number of reviews in the range.
    */
   total: number;
+  /**
+   * Every review Tappify has synced for the project, whatever range or country
+   * the query asked for. `averageRating` is null when there are none.
+   */
+  allTime: { count: number; averageRating: number | null };
 }
 
 /** What a `crashes` query answers with. */
@@ -259,6 +249,155 @@ export interface TapRevenueResult {
   points: TapSeriesPoint[];
 }
 
+/** An in-app purchase or subscription in the installed project's catalogue. */
+export interface TapPurchaseProduct {
+  /** The stable Tappify UUID to pass as `productId` to `tap.products.link`. */
+  id: string;
+  /** The product identifier configured for the store. */
+  productId: string;
+  kind: 'in-app-purchase' | 'subscription';
+  name: string;
+  status: 'active' | 'provisioning';
+}
+
+/** The catalogue across the project's apps, returned with `purchases:read`. */
+export interface TapPurchasesResult {
+  products: TapPurchaseProduct[];
+}
+
+/** One standard metric this install's connector has synced, for one store. */
+export interface TapSyncedMetric {
+  /** The standard metric key, such as `subscriptions.mrr`. */
+  key: string;
+  label: string;
+  /** What the metric measures, in a sentence. */
+  definition: string;
+  unit: 'count' | 'ratio' | 'currency' | 'seconds' | 'bytes';
+  /** `all` when the connector does not split the metric by store. */
+  platform: 'all' | TapPlatform;
+  /** The currency of a `currency` metric, `null` for every other unit. */
+  currency: string | null;
+  /** The period's value by the metric's own rule, `null` before any sync. */
+  total: number | null;
+  /** The same value for the period just before this one. */
+  previousTotal: number | null;
+  /** `percent` is `null` when the previous period was zero or unmeasured. */
+  change: { absolute: number | null; percent: number | null };
+  lastSyncedAt: string | null;
+  /** Whether the last sync is older than the connector's schedule allows. */
+  stale: boolean;
+  /** One point per UTC day that has a value. */
+  points: TapSeriesPoint[];
+}
+
+/**
+ * What a `metrics` query answers with: the standard metrics this install's
+ * own connector has synced, read from Tappify rather than from the provider.
+ *
+ * @remarks
+ * It needs the `metrics:write` scope the connector already holds. Metrics the
+ * manifest declares without a `standard` key are not included.
+ */
+export interface TapMetricsResult {
+  range: { from: string; to: string };
+  metrics: TapSyncedMetric[];
+}
+
+/** A metric synced by an installed connector on this project. */
+export interface TapConnectedMetric extends TapSyncedMetric {
+  /** The standard key this metric reports, or null for a metric the connector defined itself. */
+  standard: StandardMetricKey | null;
+  source: { extensionId: string; name: string };
+  /** True for the connector Tappify's own features read this key from. Always false when `standard` is null. */
+  primary: boolean;
+}
+
+/**
+ * What a `connected-metrics` query answers with. Needs the `metrics:read` scope.
+ *
+ * @example
+ * ```ts
+ * import { useTapQuery } from '@tappify/extension-sdk';
+ *
+ * function usePrimaryMetrics() {
+ *   const { data } = useTapQuery({ kind: 'connected-metrics', period: '30d' });
+ *   return data?.metrics.filter(metric => metric.primary) ?? [];
+ * }
+ * ```
+ */
+export interface TapConnectedMetricsResult {
+  range: { from: string; to: string };
+  metrics: TapConnectedMetric[];
+}
+
+/** The project brand color in each theme. */
+export interface TapBrandColor {
+  light: string | null;
+  dark: string | null;
+}
+
+/**
+ * What a `brand` query answers with. Needs the `brand:read` scope.
+ *
+ * @example
+ * ```ts
+ * import { useTapQuery, useTapTheme } from '@tappify/extension-sdk';
+ *
+ * function useBrandAccent() {
+ *   const { mode } = useTapTheme();
+ *   const { data } = useTapQuery({ kind: 'brand' });
+ *   return data?.colors.accent[mode] ?? null;
+ * }
+ * ```
+ */
+export interface TapBrandResult {
+  colors: Record<'primary' | 'accent' | 'background' | 'text', TapBrandColor>;
+  fonts: { heading: string | null; body: string | null };
+  cornerRadius: number | null;
+  icon: { url: string } | null;
+  logo: { url: string } | null;
+  logoDark: { url: string } | null;
+}
+
+/** One person in the workspace, as a `members` query lists them. */
+export interface TapMember {
+  /** The person's first and last name as they set them in Tappify. */
+  name: string;
+  /** Their access level in the workspace, such as `owner`, `admin` or `member`. */
+  role: string;
+}
+
+/**
+ * What a `members` query answers with: the active people in the workspace who
+ * have set a name, owners and admins first. Needs the `members:read` scope, and
+ * carries no email address or photo.
+ *
+ * @example
+ * ```ts
+ * import { useTapQuery } from '@tappify/extension-sdk';
+ *
+ * function useFounderNames(): string[] {
+ *   const { data } = useTapQuery({ kind: 'members' });
+ *   return (data?.members ?? [])
+ *     .filter(member => member.role === 'owner')
+ *     .map(member => member.name);
+ * }
+ * ```
+ */
+export interface TapMembersResult {
+  members: TapMember[];
+}
+
+/** The input and receipt for linking an extension resource to a product. */
+export interface TapPurchaseLink {
+  /** The catalogue product's `id`. */
+  productId: string;
+  /** A resource category your extension defines, such as `paywall`. */
+  resourceType: string;
+  /** The ID of the resource in your extension. */
+  resourceId: string;
+}
+
 /**
  * The result type a query of kind `Q` answers with, which is what
  * `tap.data.query` and `useTapQuery` return for it.
@@ -277,7 +416,17 @@ export type TapResult<Q extends TapQuery> = Q extends { kind: 'project' }
             ? TapCrashesResult
             : Q extends { kind: 'revenue' }
               ? TapRevenueResult
-              : never;
+              : Q extends { kind: 'purchases' }
+                ? TapPurchasesResult
+                : Q extends { kind: 'metrics' }
+                  ? TapMetricsResult
+                  : Q extends { kind: 'connected-metrics' }
+                    ? TapConnectedMetricsResult
+                    : Q extends { kind: 'brand' }
+                      ? TapBrandResult
+                      : Q extends { kind: 'members' }
+                        ? TapMembersResult
+                        : never;
 
 /**
  * The handle `tap.storage.<name>` exposes for a singleton collection, which holds
@@ -396,6 +545,29 @@ export type TapProcedures = {
     input: TapProcedureInput<N>,
   ) => Promise<TapProcedureOutput<N>>;
 };
+
+type TapGenerationEntries = keyof TapGenerationMap extends never
+  ? Record<string, { input: unknown; output: unknown }>
+  : TapGenerationMap;
+
+/** The generation ids declared in the `TapGenerationMap` augmentation. */
+export type GenerationId = Extract<keyof TapGenerationEntries, string>;
+
+/** The input type generation `G` takes. */
+export type GenerationInput<G extends GenerationId> =
+  (TapGenerationEntries[G] & { input: unknown })['input'];
+
+/** The output type generation `G` resolves to. */
+export type GenerationOutput<G extends GenerationId> =
+  (TapGenerationEntries[G] & { output: unknown })['output'];
+
+/** The error codes a generation can return in a `TapServerError`. */
+export type TapAiErrorCode =
+  | 'AI_NOT_INCLUDED'
+  | 'AI_LIMIT_REACHED'
+  | 'AI_DISABLED'
+  | 'AI_SUSPENDED'
+  | 'GENERATION_FAILED';
 
 /**
  * The action names in the `TapActionMap` augmentation, which is what
@@ -563,7 +735,7 @@ export interface TapActionRun {
  * @remarks
  * The host takes both from the browser. The testing mock does not: it formats in
  * `en-US` and UTC so an expected string does not move with the machine running the
- * test, and its `date` and `relative` answer differently from the host's — `date`
+ * test, and its `date` and `relative` answer differently from the host's. `date`
  * ignores `style` and returns `YYYY-MM-DD`, and `relative` returns a whole ISO
  * timestamp rather than a phrase. Assert on your own formatting, not on either of
  * those two strings.
@@ -597,6 +769,7 @@ export type TapChangeKey =
   | 'theme'
   | 'size'
   | 'params'
+  | 'search'
   | 'context'
   | `state:${string}`
   | `storage:${string}`;
@@ -624,18 +797,19 @@ export interface TapInternals {
  * The bridge a mount talks to the host through, which `useTap` returns.
  *
  * @remarks
- * The host replaces `auth`, `project`, `filters`, `theme`, `ui`, `params` and
+ * The host replaces `auth`, `project`, `filters`, `theme`, `ui`, `params`, `search` and
  * `context` with new objects rather than mutating them, so the `useTap*` hooks
  * can compare snapshots by reference. Read a value through its hook when the
  * component has to re-render on a change, and through `tap` when it does not.
  *
  * @example
  * ```tsx
- * import { TapStat, useTap } from '@tappify/extension-sdk';
+ * import { useTap } from '@tappify/extension-sdk';
+ * import { Metric } from '@tappify/extension-sdk/ui';
  *
  * function Installs({ count }: { count: number }) {
  *   const tap = useTap();
- *   return <TapStat label="Installs" value={tap.format.number(count)} />;
+ *   return <Metric label="Installs" value={tap.format.number(count)} />;
  * }
  * ```
  */
@@ -681,7 +855,7 @@ export interface Tap extends TapInternals {
     openSettings(): void;
     /**
      * Opens the owner's chat and fills the composer with the prompt. The owner
-     * reads it and sends it — nothing here sends by itself. The context goes
+     * reads it and sends it. Nothing here sends by itself. The context goes
      * under it as JSON on a visible `From <extension name>:` line the owner can
      * edit or delete, cut to 2 KB, the same ceiling every vendor block the
      * assistant reads is held to.
@@ -699,7 +873,35 @@ export interface Tap extends TapInternals {
       handler: (payload: TapHostEvents[E]) => void,
     ): () => void;
   };
+  products: {
+    /**
+     * Adds one product association to a resource owned by this install. Linking
+     * the same product and resource again returns the same receipt. Rejects
+     * with `TAP_SCOPE_MISSING` when `purchases:link` is not granted.
+     */
+    link(input: TapPurchaseLink): Promise<TapPurchaseLink>;
+  };
   server: TapProcedures;
+  ai: {
+    /**
+     * Runs a declared generation on Tappify's model and resolves with its
+     * declared output. Rejects with a `TapServerError`.
+     *
+     * @example
+     * ```ts
+     * import { useTap } from '@tappify/extension-sdk';
+     *
+     * function useDraftDeck() {
+     *   const tap = useTap();
+     *   return (title: string) => tap.ai.generate('draft_deck', { title });
+     * }
+     * ```
+     */
+    generate<G extends GenerationId>(
+      id: G,
+      input: GenerationInput<G>,
+    ): Promise<GenerationOutput<G>>;
+  };
   state: {
     /**
      * Returns the same reference for the same key until `set` replaces it, so
@@ -734,6 +936,8 @@ export interface Tap extends TapInternals {
   context: Record<string, unknown>;
   /** A page's route: `pageId`, `path`, and one key per sub-path segment. */
   params: Record<string, string>;
+  /** The host URL's query string as last-value-wins pairs. */
+  search: Record<string, string>;
   storage: TapStorage;
   telemetry: {
     /** Queued and sent by the host; the call itself does no network work. */
@@ -745,8 +949,8 @@ export interface Tap extends TapInternals {
   actions: {
     /**
      * Creates the run and resolves with it as soon as it exists. `status` is
-     * `pending` while the owner has still to approve — the host draws the
-     * approval card — and `succeeded` or `failed` when the owner has turned
+     * `pending` while the owner has still to approve. The host draws the
+     * approval card, then reports `succeeded` or `failed` when the owner has turned
      * asking off for this install, which no action-declaring extension can do
      * today. Rejects with a `TapServerError` when the host refuses the run.
      */
@@ -791,4 +995,30 @@ export interface TapSettingsProps {
    * and validates them against the schema the manifest declares.
    */
   onChange(values: TapSettingsValues): void;
+}
+
+/** The props the host renders an ad network's detail panel with. */
+export interface TapAdsDetailPanelProps {
+  /** The ad account the item belongs to, as `list_accounts` returned it. */
+  accountId: string;
+  /** The level of the item the panel is drawn for. */
+  level: 'campaign' | 'ad_group';
+  /** The item's id, exactly as your `sync` returned it. */
+  itemId: string;
+  /** The account's currency, as an ISO 4217 code. */
+  currency: string;
+  /** Call after your panel changed something on the network, so the host reads it again. */
+  onChanged(): void;
+}
+
+/** The props the host renders an ad network's create panel with. */
+export interface TapAdsCreatePanelProps {
+  /** The ad account the new item is created in, as `list_accounts` returned it. */
+  accountId: string;
+  /** The account's currency, as an ISO 4217 code. */
+  currency: string;
+  /** Call after an item was created, so the host syncs the account. */
+  onCreated(): void;
+  /** Call to close the panel without creating anything. */
+  onClose(): void;
 }

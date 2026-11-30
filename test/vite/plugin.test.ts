@@ -1,5 +1,10 @@
 import { resolve } from 'node:path';
-import type { ConfigEnv, Plugin, UserConfig } from 'vite';
+import {
+  normalizePath,
+  type ConfigEnv,
+  type Plugin,
+  type UserConfig,
+} from 'vite';
 import { describe, expect, it, vi } from 'vitest';
 import { TapError } from '../../src/client/errors';
 import type { ExtensionManifest } from '../../src/manifest/types';
@@ -15,8 +20,44 @@ import {
   PREVIEW_CLIENT_ID,
   PREVIEW_MANIFEST_ID,
   PREVIEW_REMOTE_ID,
+  optimizedReactUrl,
   previewRemote,
 } from '../../src/vite/preview/plugin';
+
+describe('optimizedReactUrl', () => {
+  it('uses the configured cache directory inside the Vite project', () => {
+    expect(
+      optimizedReactUrl(
+        '/workspace/extension',
+        '/workspace/extension/.cache',
+        'generation-one',
+      ),
+    ).toBe('/.cache/deps/react.js?tappify=generation-one');
+  });
+
+  it('uses a Vite filesystem URL for a cache outside the project', () => {
+    expect(
+      optimizedReactUrl(
+        '/workspace/extension',
+        '/shared/vite-cache',
+        'generation-one',
+      ),
+    ).toBe(
+      `/@fs/${normalizePath(resolve('/shared/vite-cache')).replace(/^\/+/, '')}/deps/react.js?tappify=generation-one`,
+    );
+  });
+
+  it('changes when a new preview server starts with a new cache generation', () => {
+    const first = optimizedReactUrl('/workspace/extension', '/cache', 'first');
+    const second = optimizedReactUrl(
+      '/workspace/extension',
+      '/cache',
+      'second',
+    );
+
+    expect(first).not.toBe(second);
+  });
+});
 
 const root = resolve(__dirname, '../fixtures/extension');
 
@@ -114,7 +155,7 @@ describe('collectEntryStyles', () => {
     );
 
     expect(styles).toEqual([
-      '@tappify/extension-sdk/styles.css',
+      '@tappify/extension-sdk/ui/styles.css',
       resolve(root, 'src/summary.css'),
     ]);
   });
@@ -140,7 +181,7 @@ describe('inlineCssImports', () => {
         "import styles from './card.module.css';",
         "import inlined from './already.css?inline';",
         "import { useTap } from '@tappify/extension-sdk';",
-        "import '@tappify/extension-sdk/styles.css';",
+        "import '@tappify/extension-sdk/ui/styles.css';",
       ].join('\n'),
     );
 
@@ -150,7 +191,7 @@ describe('inlineCssImports', () => {
         "import styles from './card.module.css';",
         "import inlined from './already.css?inline';",
         "import { useTap } from '@tappify/extension-sdk';",
-        "import '@tappify/extension-sdk/styles.css?inline';",
+        "import '@tappify/extension-sdk/ui/styles.css?inline';",
       ].join('\n'),
     );
   });
@@ -219,7 +260,7 @@ describe('tappifyExtension', () => {
       `import Component from ${JSON.stringify(resolve(root, 'src/widgets/summary.tsx'))};`,
     );
     expect(code).toContain(
-      'import style0 from "@tappify/extension-sdk/styles.css?inline";',
+      'import style0 from "@tappify/extension-sdk/ui/styles.css?inline";',
     );
     expect(code).toContain(
       `import style1 from ${JSON.stringify(`${resolve(root, 'src/summary.css')}?inline`)};`,
@@ -275,12 +316,12 @@ describe('tappifyExtension', () => {
     const entry = resolve(root, 'src/widgets/summary.tsx');
 
     const result = transform(
-      "import '@tappify/extension-sdk/styles.css';\nimport '../summary.css';\n",
+      "import '@tappify/extension-sdk/ui/styles.css';\nimport '../summary.css';\n",
       entry,
     );
 
     expect(result?.code).toBe(
-      "import '@tappify/extension-sdk/styles.css?inline';\nimport '../summary.css?inline';\n",
+      "import '@tappify/extension-sdk/ui/styles.css?inline';\nimport '../summary.css?inline';\n",
     );
   });
 
@@ -325,13 +366,25 @@ describe('tappifyExtension', () => {
     );
 
     expect(moduleHook(plugin, 'load')(`\0${PREVIEW_CLIENT_ID}`)).toContain(
-      'mountLocalPreview',
+      'startLocalPreview',
     );
     expect(moduleHook(plugin, 'load')(`\0${PREVIEW_MANIFEST_ID}`)).toContain(
       '"fixture-lab"',
     );
     expect(moduleHook(plugin, 'load')(`\0${PREVIEW_REMOTE_ID}`)).toContain(
       'http://localhost:5273/remoteEntry.js',
+    );
+  });
+
+  it('keeps the preview host out of Vite dependency prebundling', () => {
+    const plugin = pluginNamed('tappify:preview');
+    const hook: unknown = plugin.config;
+    if (!isConfigHook(hook)) throw new Error('config is not a function');
+
+    const config = hook({}, { command: 'serve', mode: 'development' });
+
+    expect(config.optimizeDeps?.exclude).toContain(
+      '@tappify/extension-sdk/vite/preview/bootstrap',
     );
   });
 

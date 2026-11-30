@@ -1,3 +1,7 @@
+/**
+ * @module index
+ * @mergeModuleWith <project>
+ */
 export { useTap } from './client/context';
 export { TAP_ERROR_CODES, TapError, TapServerError } from './client/errors';
 export type { TapErrorCode } from './client/errors';
@@ -7,6 +11,7 @@ export {
   useTapFilters,
   useTapParams,
   useTapProject,
+  useTapSearch,
   useTapSize,
   useTapState,
   useTapTheme,
@@ -27,4 +32,3 @@ export type {
   TapStorageResult,
 } from './client/query';
 export type * from './client/types';
-export * from './client/ui';

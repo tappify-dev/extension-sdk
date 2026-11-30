@@ -1,5 +1,8 @@
-import { TapError } from '../client/errors';
+import { TapError, TapServerError } from '../client/errors';
 import type {
+  GenerationId,
+  GenerationInput,
+  GenerationOutput,
   Tap,
   TapChangeKey,
   TapChatCard,
@@ -8,6 +11,7 @@ import type {
   TapFilters,
   TapHostEvents,
   TapProcedures,
+  TapPurchaseLink,
   TapSingleton,
   TapSize,
   TapStorage,
@@ -38,6 +42,8 @@ export interface TapMockCalls {
   confirms: TapConfirmOptions[];
   /** One entry per `tap.actions.run`, which the mock records rather than refuses. */
   actions: { actionId: string; input: unknown }[];
+  /** One entry per `tap.products.link` call allowed by the mock's scopes. */
+  productLinks: TapPurchaseLink[];
   /** One entry per `tap.telemetry.event`. */
   telemetry: {
     name: string;
@@ -58,6 +64,8 @@ export interface TapMockCalls {
   /** How many times `tap.nav.openSettings` was called. */
   settingsOpens: number;
 }
+
+type Awaitable<T> = T | Promise<T>;
 
 /**
  * How the mock bridge is built, and the options `renderWithTap` forwards to it.
@@ -81,6 +89,8 @@ export interface CreateTapMockOptions {
   context?: Record<string, unknown>;
   /** What `tap.params` holds, in the host's positional shape. Defaults to empty. */
   params?: Record<string, string>;
+  /** What `tap.search` holds. Defaults to empty. */
+  search?: Record<string, string>;
   /** What `useTapTheme` reports. Defaults to `light`. */
   theme?: 'light' | 'dark';
   /** What `tap.ui.confirm` resolves to. Defaults to `true`. */
@@ -89,6 +99,12 @@ export interface CreateTapMockOptions {
   storage?: Record<string, 'singleton' | 'collection'>;
   /** One function per procedure, answering `tap.server.<name>` in process. */
   server?: Record<string, (input: unknown) => unknown>;
+  /** One function per generation, answering `tap.ai.generate` in process. */
+  generations?: {
+    [G in GenerationId]?: (
+      input: GenerationInput<G>,
+    ) => Awaitable<GenerationOutput<G>>;
+  };
   /** Your own handler, so `tap.server.<name>` goes through its real routes. */
   handler?: TappifyFetchHandler;
   /** A token to send to `handler`. Defaults to one the mock signs itself. */
@@ -100,7 +116,7 @@ export interface TapMock {
   /** The bridge itself, which `renderWithTap` puts above the component. */
   tap: Tap;
   calls: TapMockCalls;
-  /** The node `TapDialog` renders into, appended to the document by `renderWithTap`. */
+  /** The node SDK dialogs render into, appended to the document by `renderWithTap`. */
   portal: HTMLElement;
   /** What a collection holds now, or just the one document under `documentId`. */
   documents(collection: string, documentId?: string): unknown[];
@@ -186,10 +202,11 @@ function asObject(value: unknown): object {
  * everything else the host would do is recorded in `calls`. Scopes default to all of
  * them: pass `scopes` to test the refused path, where a data query rejects with
  * `TAP_SCOPE_MISSING` for the kind's own scope and every storage call, reads
- * included, needs `storage:write`. A procedure needs either `server`, which answers
+ * included, needs `storage:write`. Product links need `purchases:link` and are
+ * recorded in `calls.productLinks`. A procedure needs either `server`, which answers
  * in process, or `handler`, which is called over a real `Request` with a token the
- * mock signs — so that handler has to be built with `jwks: await testJwks()` and the
- * same `extensionId` — and without either, `tap.server.<name>` rejects with
+ * mock signs. That handler has to be built with `jwks: await testJwks()` and the
+ * same `extensionId`; without either, `tap.server.<name>` rejects with
  * `TAP_UNKNOWN_PROCEDURE`. With `storage` given, a collection the map does not name
  * throws `TAP_UNKNOWN_COLLECTION`. Unlike the host, this mock records
  * `tap.actions.run` and resolves it as pending rather than refusing it, so a test
@@ -224,6 +241,7 @@ export function createTapMock(options: CreateTapMockOptions = {}): TapMock {
     toasts: [],
     confirms: [],
     actions: [],
+    productLinks: [],
     telemetry: [],
     chats: [],
     externals: [],
@@ -471,6 +489,16 @@ export function createTapMock(options: CreateTapMockOptions = {}): TapMock {
         };
       },
     },
+    products: {
+      link: ({ productId, resourceType, resourceId }) => {
+        if (!granted.has('purchases:link')) {
+          return Promise.reject(scopeError('purchases:link'));
+        }
+        const receipt = { productId, resourceType, resourceId };
+        calls.productLinks.push({ ...receipt });
+        return Promise.resolve(receipt);
+      },
+    },
     server: new Proxy(serverTarget, {
       get:
         (_target, property) =>
@@ -478,6 +506,23 @@ export function createTapMock(options: CreateTapMockOptions = {}): TapMock {
           callProcedure(String(property), input),
       has: () => true,
     }),
+    ai: {
+      async generate<G extends GenerationId>(
+        id: G,
+        input: GenerationInput<G>,
+      ): Promise<GenerationOutput<G>> {
+        const handlers = options.generations;
+        const generate =
+          handlers && Object.prototype.hasOwnProperty.call(handlers, id)
+            ? handlers[id]
+            : undefined;
+        if (generate) return await generate(input);
+        throw new TapServerError(
+          'GENERATION_FAILED',
+          `No handler is registered for the generation "${id}".`,
+        );
+      },
+    },
     state: {
       get: <T>(key: string): T | undefined => {
         const value = state.get(key);
@@ -510,6 +555,7 @@ export function createTapMock(options: CreateTapMockOptions = {}): TapMock {
     },
     context: options.context ?? {},
     params: options.params ?? {},
+    search: options.search ?? {},
     storage,
     telemetry: {
       event: (name, props) => calls.telemetry.push({ name, props }),

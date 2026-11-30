@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ADS_CHANGES,
+  ADS_LEVELS,
+  ADS_LEVEL_CHANGES,
+  ADS_SHARED_METRICS,
   CARD_KEYS,
   CATEGORIES,
   CHARTS,
+  CHAT_DESTINATION_MODES,
+  CRASHES_OPERATIONS,
   EVENTS,
+  KEYWORD_DATA_OPERATIONS,
+  KEYWORD_DATA_PLATFORMS,
   KINDS,
   PAGES,
   QUERY_SCOPES,
@@ -26,9 +34,14 @@ describe('registry mirror', () => {
       'analytics:read',
       'store.metadata:read',
       'reviews:read',
+      'review.threads:read',
       'crashes:read',
+      'builds:read',
       'revenue:read',
       'metrics:write',
+      'metrics:read',
+      'brand:read',
+      'members:read',
       'alerts:write',
       'insights:write',
       'ai:tools',
@@ -40,10 +53,118 @@ describe('registry mirror', () => {
       'storage:write',
       'messaging:send',
       'ai:skills',
+      'ai:generate',
+      'ads:sync',
+      'ads:manage',
+      'keywords:write',
+      'crashes:write',
+      'notifications:deliver',
+      'purchases:read',
+      'purchases:link',
     ]);
   });
 
-  it('marks exactly the four scopes that need security review', () => {
+  it('registers the cross-extension scopes', () => {
+    expect(findScope('metrics:read')).toMatchObject({
+      label: 'Read connected metrics',
+      description:
+        'Read the metrics your other extensions sync, including custom ones',
+      requiresJustification: true,
+      requiresSecurityReview: false,
+    });
+    expect(findScope('brand:read')).toMatchObject({
+      label: 'Read the brand kit',
+      description: 'Read this project’s colours, fonts and logo',
+      requiresJustification: false,
+      requiresSecurityReview: false,
+    });
+    expect(findScope('ai:generate')).toMatchObject({
+      label: 'Use AI credits',
+      description: 'Use this project’s AI credits',
+      requiresJustification: true,
+      requiresSecurityReview: true,
+    });
+  });
+
+  it('maps the new queries to their scopes', () => {
+    expect(QUERY_SCOPES['connected-metrics']).toBe('metrics:read');
+    expect(QUERY_SCOPES.brand).toBe('brand:read');
+    expect(QUERY_SCOPES.members).toBe('members:read');
+  });
+
+  it('describes the purchase grants', () => {
+    expect(findScope('purchases:read')).toEqual({
+      key: 'purchases:read',
+      label: 'Read purchase products',
+      description: 'Read product identities, names and status for this project',
+      requiresSecurityReview: false,
+      requiresJustification: false,
+    });
+    expect(findScope('purchases:link')).toEqual({
+      key: 'purchases:link',
+      label: 'Link to purchase products',
+      description:
+        'Link this extension’s own resources to products in this project',
+      requiresSecurityReview: false,
+      requiresJustification: true,
+    });
+  });
+
+  it('names the chat destination modes and the notifications:deliver scope', () => {
+    expect(CHAT_DESTINATION_MODES).toEqual(['from_oauth', 'picked']);
+    expect(findScope('notifications:deliver')).toEqual({
+      key: 'notifications:deliver',
+      label: 'Deliver notifications to chat',
+      description:
+        'Post the project notifications owners turn on into the chat channels they connect',
+      requiresSecurityReview: false,
+      requiresJustification: true,
+    });
+  });
+
+  it('names the crashes operations and the crashes:write scope', () => {
+    expect(CRASHES_OPERATIONS).toEqual(['groups', 'details']);
+    expect(findScope('crashes:write')).toEqual({
+      key: 'crashes:write',
+      label: 'Write crash groups',
+      description:
+        'Write the crash groups this extension reads from your crash reporter into your project',
+      requiresSecurityReview: false,
+      requiresJustification: true,
+    });
+  });
+
+  it('names the keyword data operations and platforms', () => {
+    expect(KEYWORD_DATA_OPERATIONS).toEqual(['metrics', 'suggestions']);
+    expect(KEYWORD_DATA_PLATFORMS).toEqual(['ios', 'android']);
+    expect(findScope('keywords:write')).toEqual({
+      key: 'keywords:write',
+      label: 'Supply keyword data',
+      description:
+        'Supply keyword volume, difficulty and suggestions that Tappify shows in Keywords, credited to this extension',
+      requiresSecurityReview: false,
+      requiresJustification: true,
+    });
+  });
+
+  it('names what each ads level can change', () => {
+    expect(ADS_LEVELS).toEqual(['campaign', 'ad_group', 'ad', 'keyword']);
+    expect(ADS_CHANGES).toEqual(['status', 'name', 'budget', 'bid', 'delete']);
+    expect(ADS_SHARED_METRICS).toEqual([
+      'impressions',
+      'clicks',
+      'installs',
+      'spend',
+    ]);
+    expect(ADS_LEVEL_CHANGES).toEqual({
+      campaign: ['status', 'name', 'budget', 'delete'],
+      ad_group: ['status', 'name', 'budget', 'bid', 'delete'],
+      ad: ['status', 'name', 'delete'],
+      keyword: ['status', 'bid', 'delete'],
+    });
+  });
+
+  it('marks exactly the six scopes that need security review', () => {
     expect(
       SCOPES.filter(scope => scope.requiresSecurityReview).map(
         scope => scope.key,
@@ -53,6 +174,8 @@ describe('registry mirror', () => {
       'store.metadata:write',
       'autopilot:trigger',
       'messaging:send',
+      'ai:generate',
+      'ads:manage',
     ]);
   });
 
@@ -63,6 +186,8 @@ describe('registry mirror', () => {
       ),
     ).toEqual([
       'revenue:read',
+      'metrics:read',
+      'members:read',
       'alerts:write',
       'insights:write',
       'ai:actions',
@@ -72,6 +197,13 @@ describe('registry mirror', () => {
       'work:sync',
       'messaging:send',
       'ai:skills',
+      'ai:generate',
+      'ads:sync',
+      'ads:manage',
+      'keywords:write',
+      'crashes:write',
+      'notifications:deliver',
+      'purchases:link',
     ]);
   });
 
@@ -88,7 +220,10 @@ describe('registry mirror', () => {
       'sidebar',
     ]);
     expect(slotsForPage('ai_chat')).toEqual([]);
-    expect(findPage('overview')?.charts).toEqual(['installs-activity']);
+    expect(findPage('overview')?.charts).toEqual([
+      'installs-activity',
+      'release-cadence',
+    ]);
   });
 
   it('mirrors slots, charts, tables, kinds, categories and events', () => {
@@ -109,6 +244,7 @@ describe('registry mirror', () => {
       'analytics.reviews',
       'deployments.releases',
       'deployments.builds',
+      'deployments.runs',
     ]);
     expect(KINDS).toEqual([
       'page',
@@ -130,6 +266,10 @@ describe('registry mirror', () => {
       'prompt',
       'context',
       'work',
+      'ads',
+      'keywordData',
+      'crashes',
+      'chat',
     ]);
     expect(CATEGORIES).toEqual([
       'market_data',
@@ -150,6 +290,7 @@ describe('registry mirror', () => {
       'warehouse',
       'compliance',
       'additional_stores',
+      'ad_acquisition',
     ]);
     expect(EVENTS).toEqual([
       'release.shipped',
@@ -157,6 +298,9 @@ describe('registry mirror', () => {
       'keyword.set_changed',
       'screenshots.updated',
       'price.changed',
+      'build.succeeded',
+      'build.failed',
+      'build.uploaded',
       'featuring.started',
       'score.changed',
       'incident.opened',
@@ -189,6 +333,11 @@ describe('registry mirror', () => {
       reviews: 'reviews:read',
       crashes: 'crashes:read',
       revenue: 'revenue:read',
+      purchases: 'purchases:read',
+      metrics: 'metrics:write',
+      'connected-metrics': 'metrics:read',
+      brand: 'brand:read',
+      members: 'members:read',
     });
   });
 
@@ -196,6 +345,16 @@ describe('registry mirror', () => {
     expect(findScope('storage:write')?.label).toBe('Use hosted storage');
     expect(findScope('nope')).toBeUndefined();
     expect(findTable('analytics.reviews')?.label).toBe('Reviews');
+  });
+
+  it('recognizes Review threads separately from store reviews', () => {
+    expect(findScope('review.threads:read')).toMatchObject({
+      key: 'review.threads:read',
+      requiresSecurityReview: false,
+      requiresJustification: false,
+    });
+    expect(findScope('reviews:read')?.label).toBe('Read store reviews');
+    expect(QUERY_SCOPES.reviews).toBe('reviews:read');
   });
 
   it('names the keys every card kind carries', () => {

@@ -1,9 +1,14 @@
 import type {
   TapApp,
+  TapBrandResult,
+  TapConnectedMetricsResult,
   TapCrashesResult,
   TapKeyword,
   TapListing,
+  TapMembersResult,
+  TapMetricsResult,
   TapProjectResult,
+  TapPurchasesResult,
   TapQuery,
   TapRelease,
   TapResult,
@@ -171,6 +176,7 @@ export function fixtureSeries(metric: TapSeriesMetric): TapSeriesResult {
 export const fixtureReviews: TapReviewsResult = {
   total: 3,
   averageRating: 3.7,
+  allTime: { count: 1248, averageRating: 4.6 },
   reviews: [
     {
       id: 'rev_1',
@@ -242,6 +248,120 @@ export const fixtureRevenue: TapRevenueResult = {
   })),
 };
 
+/** An active in-app purchase and a subscription being provisioned. */
+export const fixturePurchases: TapPurchasesResult = {
+  products: [
+    {
+      id: '4c827f02-c1bb-4c62-bff1-fa761b420b56',
+      productId: 'northlight.filters',
+      kind: 'in-app-purchase',
+      name: 'Filter Pack',
+      status: 'active',
+    },
+    {
+      id: 'c98549be-db26-48cf-a788-f6e919bddbd4',
+      productId: 'northlight.pro.monthly',
+      kind: 'subscription',
+      name: 'Northlight Pro Monthly',
+      status: 'provisioning',
+    },
+  ],
+};
+
+/** Two synced subscription metrics over the last seven days. */
+export const fixtureMetrics: TapMetricsResult = {
+  range: { from: '2026-09-01', to: '2026-09-07' },
+  metrics: [
+    {
+      key: 'subscriptions.mrr',
+      label: 'MRR',
+      definition: 'Active paid subscriptions normalised to one month.',
+      unit: 'currency',
+      platform: 'all',
+      currency: 'USD',
+      total: 41200,
+      previousTotal: 39600,
+      change: { absolute: 1600, percent: 4.04 },
+      lastSyncedAt: '2026-09-08T06:00:00.000Z',
+      stale: false,
+      points: [39800, 40100, 40300, 40500, 40900, 41000, 41200].map(
+        (value, index) => ({ at: `2026-09-0${index + 1}`, value }),
+      ),
+    },
+    {
+      key: 'subscriptions.trial_starts',
+      label: 'New trials',
+      definition: 'Free trials started in the period.',
+      unit: 'count',
+      platform: 'all',
+      currency: null,
+      total: 126,
+      previousTotal: 140,
+      change: { absolute: -14, percent: -10 },
+      lastSyncedAt: '2026-09-08T06:00:00.000Z',
+      stale: false,
+      points: [16, 21, 18, 14, 19, 22, 16].map((value, index) => ({
+        at: `2026-09-0${index + 1}`,
+        value,
+      })),
+    },
+  ],
+};
+
+/** A standard metric and a connector-defined metric synced for Northlight. */
+export const connectedMetricsFixture: TapConnectedMetricsResult = {
+  range: fixtureMetrics.range,
+  metrics: [
+    {
+      ...fixtureMetrics.metrics[0],
+      standard: 'subscriptions.mrr',
+      source: { extensionId: 'subscriptions', name: 'Subscriptions' },
+      primary: true,
+    },
+    {
+      key: 'active_readers',
+      label: 'Active readers',
+      definition: 'Readers who opened an article.',
+      unit: 'count',
+      platform: 'all',
+      currency: null,
+      total: 42,
+      previousTotal: 40,
+      change: { absolute: 2, percent: 5 },
+      lastSyncedAt: '2026-09-08T06:00:00.000Z',
+      stale: false,
+      points: [{ at: '2026-09-07', value: 42 }],
+      standard: null,
+      source: { extensionId: 'reader-analytics', name: 'Reader Analytics' },
+      primary: false,
+    },
+  ],
+};
+
+/** Northlight's brand kit. */
+export const brandFixture: TapBrandResult = {
+  colors: {
+    primary: { light: '#2848A0', dark: '#AEC6FF' },
+    accent: { light: '#925000', dark: '#FFC984' },
+    background: { light: '#FFFFFF', dark: '#171923' },
+    text: { light: '#171923', dark: '#FFFFFF' },
+  },
+  fonts: { heading: 'Inter', body: 'Inter' },
+  cornerRadius: 8,
+  icon: null,
+  logo: null,
+  logoDark: null,
+};
+
+/** The people in Northlight's workspace. */
+export const membersFixture: TapMembersResult = {
+  members: [
+    { name: 'Ada Morgan', role: 'owner' },
+    { name: 'Jonas Berg', role: 'admin' },
+    { name: 'Mei Park', role: 'member' },
+  ],
+};
+
 /** The shape of `fixtures`: every sandbox fixture under one name. */
 export interface TapFixtures {
   project: TapProjectResult;
@@ -252,6 +372,11 @@ export interface TapFixtures {
   reviews: TapReviewsResult;
   crashes: TapCrashesResult;
   revenue: TapRevenueResult;
+  purchases: TapPurchasesResult;
+  metrics: TapMetricsResult;
+  connectedMetrics: TapConnectedMetricsResult;
+  brand: TapBrandResult;
+  members: TapMembersResult;
   /** `fixtureSeries`, so a series is built per metric rather than held. */
   series(metric: TapSeriesMetric): TapSeriesResult;
 }
@@ -261,7 +386,7 @@ export interface TapFixtures {
  * component behaves the same in a test and in the preview.
  *
  * @remarks
- * These are the same objects the `fixture*` exports hold, gathered under one name.
+ * These are the same objects the individual fixture exports hold, gathered under one name.
  * `answerFixtureQuery` clones before it answers, but reading `fixtures` directly
  * hands you the live object, so a test that sorts or splices one has to copy it
  * first.
@@ -284,6 +409,11 @@ export const fixtures: TapFixtures = {
   reviews: fixtureReviews,
   crashes: fixtureCrashes,
   revenue: fixtureRevenue,
+  purchases: fixturePurchases,
+  metrics: fixtureMetrics,
+  connectedMetrics: connectedMetricsFixture,
+  brand: brandFixture,
+  members: membersFixture,
   series: fixtureSeries,
 };
 
@@ -294,9 +424,9 @@ export const fixtures: TapFixtures = {
  * @remarks
  * Every branch is cloned with `structuredClone`, so a component that sorts or
  * splices a result cannot reach the fixture the next test reads. It checks no
- * scope — `createTapMock` refuses an ungranted kind before it gets here — and it
+ * scope. `createTapMock` refuses an ungranted kind before it gets here, and it
  * ignores the range and platform in the query, so the numbers are the same
- * whatever the filter bar says. The seven assertions inside are the one place
+ * whatever the filter bar says. The assertions inside are the one place
  * TypeScript cannot follow the distributive conditional in `TapResult<Q>` back
  * through a `switch`; each branch returns exactly the result its `case` selected.
  *
@@ -327,5 +457,15 @@ export function answerFixtureQuery<Q extends TapQuery>(query: Q): TapResult<Q> {
       return structuredClone(fixtureCrashes) as TapResult<Q>;
     case 'revenue':
       return structuredClone(fixtureRevenue) as TapResult<Q>;
+    case 'purchases':
+      return structuredClone(fixturePurchases) as TapResult<Q>;
+    case 'metrics':
+      return structuredClone(fixtureMetrics) as TapResult<Q>;
+    case 'connected-metrics':
+      return structuredClone(connectedMetricsFixture) as TapResult<Q>;
+    case 'brand':
+      return structuredClone(brandFixture) as TapResult<Q>;
+    case 'members':
+      return structuredClone(membersFixture) as TapResult<Q>;
   }
 }

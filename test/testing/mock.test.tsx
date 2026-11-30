@@ -3,21 +3,26 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useTap } from '../../src/client/context';
-import { TapError } from '../../src/client/errors';
+import { TapError, TapServerError } from '../../src/client/errors';
 import {
   installPrefix,
   procedurePrefix,
   useTapQuery,
   useTapStorage,
 } from '../../src/client/query';
-import { clearTapPortals } from '../../src/testing/environment';
 import {
   answerFixtureQuery,
+  brandFixture,
+  connectedMetricsFixture,
+  createTapMock,
   fixtureKeywords,
   fixtures,
-} from '../../src/testing/fixtures';
-import { createTapMock } from '../../src/testing/mock';
-import { renderWithTap } from '../../src/testing/render';
+  renderWithTap,
+} from '../../src/testing';
+import {
+  clearTapPortals,
+  installHostTheme,
+} from '../../src/testing/environment';
 
 describe('fixtures', () => {
   it('answers every query kind with sandbox data', () => {
@@ -49,6 +54,7 @@ describe('fixtures', () => {
         range: { from: '2026-09-01', to: '2026-09-07' },
       }).currency,
     ).toBe('USD');
+    expect(answerFixtureQuery({ kind: 'purchases' }).products).toHaveLength(2);
     expect(fixtures.project.project.name).toBe('Northlight');
   });
 
@@ -71,6 +77,54 @@ describe('fixtures', () => {
 });
 
 describe('createTapMock', () => {
+  it('answers connected-metrics from an isolated copy of the fixture', async () => {
+    const { tap } = createTapMock({ scopes: ['metrics:read'] });
+    const result = await tap.data.query({
+      kind: 'connected-metrics',
+      period: '7d',
+    });
+    expect(result).toEqual(connectedMetricsFixture);
+    expect(result.metrics[0].standard).toBe('subscriptions.mrr');
+    expect(result.metrics[0].source).not.toBe(
+      connectedMetricsFixture.metrics[0].source,
+    );
+  });
+
+  it('answers brand from an isolated copy of the fixture', async () => {
+    const { tap } = createTapMock({ scopes: ['brand:read'] });
+    const result = await tap.data.query({ kind: 'brand' });
+    expect(result).toEqual(brandFixture);
+    expect(result.colors).not.toBe(brandFixture.colors);
+  });
+
+  it('passes generation input to the configured handler and returns its output', async () => {
+    const draft = vi.fn(async (input: unknown) => ({ slides: [input] }));
+    const { tap } = createTapMock({ generations: { draft_deck: draft } });
+    const input = { title: 'Seed pitch' };
+    await expect(tap.ai.generate('draft_deck', input)).resolves.toEqual({
+      slides: [input],
+    });
+    expect(draft).toHaveBeenCalledExactlyOnceWith(input);
+  });
+
+  it.each(['missing_deck', 'constructor'])(
+    'rejects an undeclared generation %s',
+    async id => {
+      const { tap } = createTapMock({
+        generations: { draft_deck: () => ({ slides: [] }) },
+      });
+      await expect(tap.ai.generate(id, {})).rejects.toSatisfy(
+        (error: unknown) =>
+          TapServerError.is(error) && error.code === 'GENERATION_FAILED',
+      );
+    },
+  );
+
+  it('backs tap.search with the specified search parameters', () => {
+    const { tap } = createTapMock({ search: { template: 'seed', note: '' } });
+    expect(tap.search).toEqual({ template: 'seed', note: '' });
+  });
+
   it('records navigation, toasts, chats, actions and telemetry', async () => {
     const mock = createTapMock();
 
@@ -96,6 +150,47 @@ describe('createTapMock', () => {
       (error: unknown) =>
         TapError.is(error) && error.code === 'TAP_SCOPE_MISSING',
     );
+  });
+
+  it('lists products with purchases:read and requires purchases:link to link them', async () => {
+    const mock = createTapMock({ scopes: ['purchases:read'] });
+    const { products } = await mock.tap.data.query({ kind: 'purchases' });
+
+    expect(products).toEqual(fixtures.purchases.products);
+    expect(products).not.toBe(fixtures.purchases.products);
+    await expect(
+      mock.tap.products.link({
+        productId: products[0].id,
+        resourceType: 'paywall',
+        resourceId: 'main',
+      }),
+    ).rejects.toMatchObject({
+      code: 'TAP_SCOPE_MISSING',
+      message: expect.stringContaining('purchases:link'),
+    });
+    expect(mock.calls.productLinks).toEqual([]);
+  });
+
+  it('records product links and returns the receipt with purchases:link alone', async () => {
+    const mock = createTapMock({ scopes: ['purchases:link'] });
+    const link = {
+      productId: fixtures.purchases.products[0].id,
+      resourceType: 'paywall',
+      resourceId: 'main',
+    };
+
+    await expect(
+      mock.tap.data.query({ kind: 'purchases' }),
+    ).rejects.toMatchObject({
+      code: 'TAP_SCOPE_MISSING',
+      message: expect.stringContaining('purchases:read'),
+    });
+    const receipt = await mock.tap.products.link(link);
+
+    expect(receipt).toEqual(link);
+    expect(mock.calls.productLinks).toEqual([link]);
+    receipt.resourceId = 'changed';
+    expect(mock.calls.productLinks).toEqual([link]);
   });
 
   it('refuses a storage write when storage:write was not granted', async () => {
@@ -321,7 +416,7 @@ describe('renderWithTap', () => {
     );
   });
 
-  it('attaches the portal node so TapDialog has somewhere to render', () => {
+  it('attaches the portal node so SDK dialogs have somewhere to render', () => {
     const { mock, baseElement } = renderWithTap(<Widget />);
 
     expect(baseElement.contains(mock.portal)).toBe(true);
@@ -329,6 +424,36 @@ describe('renderWithTap', () => {
     clearTapPortals();
 
     expect(baseElement.contains(mock.portal)).toBe(false);
+  });
+
+  it('installs only the One UI host token contract', () => {
+    const root = document.createElement('div');
+    installHostTheme(root);
+    for (const token of [
+      '--bg-paper',
+      '--bg-canvas',
+      '--bg-light-gray',
+      '--fg-primary',
+      '--fg-sub',
+      '--divider',
+      '--lime',
+      '--deep-green',
+      '--danger',
+      '--on-accent',
+      '--font-one-ui',
+    ]) {
+      expect(root.style.getPropertyValue(token)).not.toBe('');
+    }
+    for (const token of [
+      '--tap-accent',
+      '--tap-radius',
+      '--fg-default',
+      '--fg-muted',
+      '--bg-raised',
+      '--bg-subtle',
+    ]) {
+      expect(root.style.getPropertyValue(token)).toBe('');
+    }
   });
 
   it('wires tap.invalidate() to the install and procedure prefixes', () => {

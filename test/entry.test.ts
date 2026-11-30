@@ -5,30 +5,18 @@ import * as client from '../src/index';
 import * as manifest from '../src/manifest';
 import * as server from '../src/server';
 import * as testing from '../src/testing';
+import * as testingServer from '../src/testing/server';
+import * as ui from '../src/ui';
 import * as vite from '../src/vite';
 
 describe('public entries', () => {
-  it('exports every vendor UI symbol spec §12.1 lists', () => {
+  it('keeps UI components out of the root client entry', () => {
     expect(Object.keys(client).sort()).toEqual(
       [
         'TAP_ERROR_CODES',
-        'TapButton',
-        'TapCard',
-        'TapDialog',
-        'TapEmptyState',
         'TapError',
-        'TapErrorState',
-        'TapForm',
-        'TapInput',
-        'TapPageHeader',
-        'TapSelect',
         'TapServerError',
-        'TapSkeleton',
-        'TapStat',
-        'TapTable',
-        'cn',
         'dataQueryKey',
-        'formFields',
         'installPrefix',
         'procedurePrefix',
         'procedureQueryKey',
@@ -40,6 +28,7 @@ describe('public entries', () => {
         'useTapParams',
         'useTapProject',
         'useTapQuery',
+        'useTapSearch',
         'useTapServer',
         'useTapSize',
         'useTapState',
@@ -49,14 +38,73 @@ describe('public entries', () => {
     );
   });
 
+  it('exports the One UI surface from the dedicated UI entry', () => {
+    expect(Object.keys(ui).sort()).toEqual(
+      [
+        'BarChart',
+        'Button',
+        'Card',
+        'CardAction',
+        'CardContent',
+        'CardDescription',
+        'CardFooter',
+        'CardHeader',
+        'CardTitle',
+        'Checkbox',
+        'Dialog',
+        'DialogBody',
+        'DialogClose',
+        'DialogContent',
+        'DialogDescription',
+        'DialogFooter',
+        'DialogHeader',
+        'DialogTitle',
+        'EmptyState',
+        'ErrorState',
+        'Field',
+        'FieldDescription',
+        'FieldError',
+        'FieldLabel',
+        'Funnel',
+        'Grid',
+        'Input',
+        'Inline',
+        'KeyValueList',
+        'LineChart',
+        'Metric',
+        'Menu',
+        'MetricBand',
+        'PageHeader',
+        'Panel',
+        'SchemaForm',
+        'Select',
+        'SelectMenu',
+        'Skeleton',
+        'Stack',
+        'Table',
+        'TableBody',
+        'TableCell',
+        'TableHead',
+        'TableHeader',
+        'TableRow',
+        'Tabs',
+        'Textarea',
+        'cn',
+        'schemaFields',
+      ].sort(),
+    );
+  });
+
   it('exports every vendor server symbol spec §12.1 lists and nothing else', () => {
     expect(Object.keys(server).sort()).toEqual(
       [
+        'CHAT_ERROR_CODES',
         'DEFAULT_JWKS_URL',
         'SERVER_ERROR_CODES',
         'TapServerError',
         'createTappifyHandler',
         'sendEvent',
+        'sendWorkEvent',
         'signWebhook',
         'toExpress',
         'toNode',
@@ -93,6 +141,8 @@ describe('public entries', () => {
     expect(Object.keys(testing).sort()).toEqual(
       [
         'answerFixtureQuery',
+        'brandFixture',
+        'connectedMetricsFixture',
         'createTapMock',
         'createTestClient',
         'fixtureApps',
@@ -100,17 +150,54 @@ describe('public entries', () => {
         'fixtureKeywords',
         'fixtureListings',
         'fixtureProject',
+        'fixtureMetrics',
+        'fixturePurchases',
         'fixtureReleases',
         'fixtureRevenue',
         'fixtureReviews',
         'fixtureSeries',
         'fixtures',
         'installHostTheme',
+        'membersFixture',
         'registerTapMatchers',
         'renderWithTap',
         'signTestToken',
+        'signedWorkEventRequest',
         'tapMatchers',
         'testJwks',
+        'validateAdsSyncResponse',
+        'validateChatConnectResponse',
+        'validateChatDestinationsResponse',
+        'validateChatDisconnectResponse',
+        'validateChatMessageResponse',
+        'validateCrashDetails',
+        'validateCrashGroupsResult',
+        'validateKeywordMetricsResult',
+        'validateKeywordSuggestionsResult',
+        'validateMetricsResponse',
+        'validateToolResponse',
+        'workCommentCreatedFixture',
+        'workItemDeletedFixture',
+        'workStatusChangedFixture',
+      ].sort(),
+    );
+  });
+
+  it('exports the React-free testing surface from the server testing entry', () => {
+    expect(Object.keys(testingServer).sort()).toEqual(
+      [
+        'createTestClient',
+        'signTestToken',
+        'testJwks',
+        'validateAdsSyncResponse',
+        'validateChatConnectResponse',
+        'validateChatDestinationsResponse',
+        'validateChatDisconnectResponse',
+        'validateChatMessageResponse',
+        'validateCrashDetails',
+        'validateCrashGroupsResult',
+        'validateKeywordMetricsResult',
+        'validateKeywordSuggestionsResult',
         'validateMetricsResponse',
         'validateToolResponse',
       ].sort(),
@@ -123,6 +210,7 @@ describe('public entries', () => {
       'CATEGORIES',
       'CHARTS',
       'EVENTS',
+      'GENERATION_LIMITS',
       'KINDS',
       'PAGES',
       'PAGE_KEYS',
@@ -138,6 +226,7 @@ describe('public entries', () => {
       'findPage',
       'findScope',
       'findTable',
+      'generationSchemaIssues',
       'manifestJsonSchema',
       'manifestSchema',
       'remoteName',

@@ -1,6 +1,7 @@
 import { exportJWK, generateKeyPair, SignJWT, type JSONWebKeySet } from 'jose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TapServerError } from '../../src/client/errors';
+import { CHAT_ERROR_CODES } from '../../src/server/chat';
 import { SERVER_ERROR_CODES } from '../../src/server/codes';
 import { createTappifyHandler } from '../../src/server/handler';
 import type {
@@ -87,6 +88,484 @@ async function call(
 }
 
 describe('createTappifyHandler', () => {
+  it.each([
+    'configure',
+    'maintain',
+    'list_containers',
+    'describe_container',
+    'create',
+    'attach',
+    'comment',
+    'set_status',
+    'hydrate_event',
+    'disconnect',
+    'status',
+    'resolve',
+  ])(
+    'routes work/%s with the generic authenticated envelope',
+    async operation => {
+      const response = await call(
+        {
+          work: {
+            [operation]: (request: Parameters<TappifyRouteHandler>[0]) => ({
+              operation,
+              input: request.input,
+              install: request.install,
+              context: request.context,
+              credentials: request.credentials,
+              documents: request.documents,
+              eventId: request.eventId,
+            }),
+          },
+        },
+        `/tappify/work/${operation}`,
+        { method: 'POST', body: body({ marker: operation }) },
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        operation,
+        input: { marker: operation },
+        install: { id: 'ins_1', organizationId: 'org_1' },
+        context: { projectId: 'prj_1', filters: { country: 'all' } },
+        credentials: { apiKey: 'k' },
+        documents: { settings: { refreshMinutes: 15 } },
+        eventId: 'evt_1',
+      });
+    },
+  );
+
+  it('rejects unknown and unregistered work operations', async () => {
+    for (const operation of ['archive', 'configure', 'maintain']) {
+      const undeclared: string = 'archive';
+      const response = await call(
+        { work: { [undeclared]: () => ({ shouldNotRun: true }) } },
+        `/tappify/work/${operation}`,
+        { method: 'POST', body: body() },
+      );
+      expect(response.status).toBe(404);
+      expect(await response.json()).toMatchObject({
+        error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+      });
+    }
+  });
+
+  it.each(['list_accounts', 'sync', 'apply_change'])(
+    'routes ads/%s with the generic authenticated envelope',
+    async operation => {
+      const response = await call(
+        {
+          ads: {
+            [operation]: (request: Parameters<TappifyRouteHandler>[0]) => ({
+              operation,
+              input: request.input,
+              install: request.install,
+              context: request.context,
+              credentials: request.credentials,
+              documents: request.documents,
+              eventId: request.eventId,
+            }),
+          },
+        },
+        `/tappify/ads/${operation}`,
+        { method: 'POST', body: body({ marker: operation }) },
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        operation,
+        input: { marker: operation },
+        install: { id: 'ins_1', organizationId: 'org_1' },
+        context: { projectId: 'prj_1', filters: { country: 'all' } },
+        credentials: { apiKey: 'k' },
+        documents: { settings: { refreshMinutes: 15 } },
+        eventId: 'evt_1',
+      });
+    },
+  );
+
+  it('rejects unknown and unregistered ads operations', async () => {
+    const smuggled = vi.fn(() => ({ shouldNotRun: true }));
+    for (const operation of ['refund', 'sync']) {
+      const undeclared: string = 'refund';
+      const response = await call(
+        { ads: { [undeclared]: smuggled } },
+        `/tappify/ads/${operation}`,
+        { method: 'POST', body: body() },
+      );
+      expect(response.status).toBe(404);
+      expect(await response.json()).toMatchObject({
+        error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+      });
+    }
+    expect(smuggled).not.toHaveBeenCalled();
+  });
+
+  it('routes POST /tappify/crashes/groups to crashes.groups with the body input', async () => {
+    const response = await call(
+      {
+        crashes: {
+          groups: request => ({
+            groups: [
+              {
+                externalId: 'SENTRY-1',
+                signature: `since ${request.input.since ?? 'never'}`,
+                platform: 'ios',
+                affectedUsers: 3,
+                affectedSessions: 5,
+                trend: 'up',
+                firstSeen: null,
+                lastSeen: null,
+                versionFirstSeen: null,
+              },
+            ],
+          }),
+        },
+      },
+      '/tappify/crashes/groups',
+      { method: 'POST', body: body({ since: '2026-11-01T00:00:00Z' }) },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      groups: [
+        { externalId: 'SENTRY-1', signature: 'since 2026-11-01T00:00:00Z' },
+      ],
+    });
+  });
+
+  it('answers crashes/details without a handler with TAP_HANDLER_MISSING', async () => {
+    const response = await call(
+      { crashes: { groups: () => ({ groups: [] }) } },
+      '/tappify/crashes/details',
+      { method: 'POST', body: body({ externalId: 'SENTRY-1' }) },
+    );
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({
+      error: { code: 'TAP_HANDLER_MISSING' },
+    });
+  });
+
+  it('answers an unknown crashes operation like an unknown ads operation', async () => {
+    const smuggled = vi.fn(() => ({ shouldNotRun: true }));
+    const undeclared: string = 'other';
+    const crashes = await call(
+      { crashes: { [undeclared]: smuggled } },
+      '/tappify/crashes/other',
+      { method: 'POST', body: body() },
+    );
+    const ads = await call(
+      { ads: { [undeclared]: smuggled } },
+      '/tappify/ads/other',
+      { method: 'POST', body: body() },
+    );
+    expect(crashes.status).toBe(404);
+    expect(crashes.status).toBe(ads.status);
+    expect(await crashes.json()).toMatchObject({
+      error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+    });
+    expect(await ads.json()).toMatchObject({
+      error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+    });
+    expect(smuggled).not.toHaveBeenCalled();
+  });
+
+  it('routes POST /tappify/chat/messages to chat.messages with the body input', async () => {
+    const response = await call(
+      {
+        chat: {
+          messages: request => {
+            expect(request.input.message.id).toBe('dl_1');
+            expect(request.input.destination.externalId).toBe('T1:C1');
+            return { delivered: true, reference: 'ts-1' };
+          },
+        },
+      },
+      '/tappify/chat/messages',
+      {
+        method: 'POST',
+        body: body({
+          message: {
+            id: 'dl_1',
+            type: 'build.failed',
+            title: 'Build 42 failed',
+            body: 'The iOS build failed while signing.',
+            url: 'https://app.tappify.dev/builds/42',
+            severity: 'critical',
+            project: { id: 'prj_1', name: 'Funnel' },
+            facts: [{ label: 'Build', value: '42' }],
+            occurredAt: '2026-11-19T10:00:00Z',
+          },
+          destination: {
+            externalId: 'T1:C1',
+            label: '#releases',
+            config: {},
+          },
+        }),
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      delivered: true,
+      reference: 'ts-1',
+    });
+  });
+
+  it('answers chat/destinations without a handler with TAP_HANDLER_MISSING', async () => {
+    const response = await call(
+      { chat: { disconnect: () => ({ ok: true }) } },
+      '/tappify/chat/destinations',
+      { method: 'POST', body: body({ tokens: {} }) },
+    );
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({
+      error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+    });
+  });
+
+  it('answers an unknown chat operation like an unknown ads operation', async () => {
+    const smuggled = vi.fn(() => ({ shouldNotRun: true }));
+    const undeclared: string = 'other';
+    const chat = await call(
+      { chat: { [undeclared]: smuggled } },
+      '/tappify/chat/other',
+      { method: 'POST', body: body() },
+    );
+    const ads = await call(
+      { ads: { [undeclared]: smuggled } },
+      '/tappify/ads/other',
+      { method: 'POST', body: body() },
+    );
+    expect(chat.status).toBe(404);
+    expect(chat.status).toBe(ads.status);
+    expect(await chat.json()).toMatchObject({
+      error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+    });
+    expect(await ads.json()).toMatchObject({
+      error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+    });
+    expect(smuggled).not.toHaveBeenCalled();
+  });
+
+  it('answers a DESTINATION_GONE throw with 422 and the code', async () => {
+    const response = await call(
+      {
+        chat: {
+          messages: () => {
+            throw new TapServerError(
+              CHAT_ERROR_CODES.DESTINATION_GONE,
+              'The channel was deleted.',
+              422,
+            );
+          },
+        },
+      },
+      '/tappify/chat/messages',
+      { method: 'POST', body: body() },
+    );
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      error: { code: 'DESTINATION_GONE', message: 'The channel was deleted.' },
+    });
+  });
+
+  it('routes POST /tappify/keywords/metrics to keywords.metrics with the body input', async () => {
+    const input = {
+      platform: 'ios',
+      country: 'us',
+      lang: 'en',
+      keywords: ['photo editor', 'collage maker'],
+    };
+    const response = await call(
+      {
+        keywords: {
+          metrics: request => ({
+            metrics: request.input.keywords.map(keyword => ({
+              keyword,
+              volume: request.input.platform === 'ios' ? 62 : null,
+              difficulty: null,
+            })),
+          }),
+        },
+      },
+      '/tappify/keywords/metrics',
+      { method: 'POST', body: body(input) },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      metrics: [
+        { keyword: 'photo editor', volume: 62, difficulty: null },
+        { keyword: 'collage maker', volume: 62, difficulty: null },
+      ],
+    });
+  });
+
+  it('routes POST /tappify/keywords/suggestions', async () => {
+    const input = {
+      platform: 'android',
+      country: 'de',
+      lang: 'de',
+      seeds: ['photo editor'],
+      storeAppId: 'com.example.photos',
+    };
+    const response = await call(
+      {
+        keywords: {
+          suggestions: request => ({
+            suggestions: request.input.seeds.map(seed => ({
+              keyword: `${seed} ${request.input.storeAppId ?? ''}`,
+              volume: 40,
+            })),
+          }),
+        },
+      },
+      '/tappify/keywords/suggestions',
+      { method: 'POST', body: body(input) },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      suggestions: [{ keyword: 'photo editor com.example.photos', volume: 40 }],
+    });
+  });
+
+  it('answers an unknown keywords operation like any unmounted route', async () => {
+    const smuggled = vi.fn(() => ({ shouldNotRun: true }));
+    const undeclared: string = 'rankings';
+    const unknown = await call(
+      { keywords: { [undeclared]: smuggled } },
+      '/tappify/keywords/rankings',
+      { method: 'POST', body: body() },
+    );
+    const unmounted = await call({}, '/tappify/keywords/metrics', {
+      method: 'POST',
+      body: body(),
+    });
+    expect(unknown.status).toBe(unmounted.status);
+    expect(await unknown.json()).toMatchObject({
+      error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+    });
+    expect(await unmounted.json()).toMatchObject({
+      error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+    });
+    expect(smuggled).not.toHaveBeenCalled();
+  });
+
+  it('adapts a resolved target to legacy resolve only when set_status is absent', async () => {
+    const input = {
+      linkId: 'link_1',
+      externalItemId: 'ISS-1',
+      threadId: 'thread_1',
+      tappifyStatus: 'resolved',
+      providerStatusId: 'done',
+      idempotencyKey: 'status_1',
+      occurredAt: '2026-10-15T12:00:00Z',
+    };
+    const response = await call(
+      {
+        work: {
+          resolve: request => ({
+            legacy: request.input,
+            credentials: request.credentials,
+          }),
+        },
+      },
+      '/tappify/work/set_status',
+      { method: 'POST', body: body(input) },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      legacy: { ...input, id: 'ISS-1' },
+      credentials: { apiKey: 'k' },
+    });
+  });
+
+  it('does not resolve an open target through the legacy handler', async () => {
+    const response = await call(
+      {
+        work: {
+          resolve: () => {
+            throw new Error('Legacy handler must not run');
+          },
+        },
+      },
+      '/tappify/work/set_status',
+      {
+        method: 'POST',
+        body: body({ tappifyStatus: 'open', externalItemId: 'ISS-1' }),
+      },
+    );
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({
+      error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+    });
+  });
+
+  it('prefers the modern status handler over legacy resolve', async () => {
+    const response = await call(
+      {
+        work: {
+          set_status: request => ({
+            status: {
+              id: request.input.providerStatusId,
+              label: 'Done',
+              stage: 'done',
+            },
+          }),
+          resolve: () => {
+            throw new Error('Legacy handler must not run');
+          },
+        },
+      },
+      '/tappify/work/set_status',
+      {
+        method: 'POST',
+        body: body({ tappifyStatus: 'resolved', providerStatusId: 'done' }),
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      status: { id: 'done', label: 'Done', stage: 'done' },
+    });
+  });
+
+  it.each(['vendor', 'unexpected'])(
+    'preserves a %s modern status failure without falling back',
+    async failure => {
+      let legacyCalls = 0;
+      const response = await call(
+        {
+          work: {
+            set_status: () => {
+              if (failure === 'vendor')
+                throw new TapServerError(
+                  'STATUS_CONFLICT',
+                  'Refresh the item.',
+                  409,
+                );
+              throw new Error('private provider failure');
+            },
+            resolve: () => {
+              legacyCalls += 1;
+              return { legacy: true };
+            },
+          },
+        },
+        '/tappify/work/set_status',
+        {
+          method: 'POST',
+          body: body({ tappifyStatus: 'resolved', externalItemId: 'ISS-1' }),
+        },
+      );
+      expect(response.status).toBe(failure === 'vendor' ? 409 : 500);
+      expect(await response.json()).toMatchObject({
+        error: {
+          code:
+            failure === 'vendor'
+              ? 'STATUS_CONFLICT'
+              : SERVER_ERROR_CODES.INTERNAL_ERROR,
+        },
+      });
+      expect(legacyCalls).toBe(0);
+    },
+  );
+
   it('answers health without a token', async () => {
     const response = await call(
       { health: () => ({ ok: true, version: '1.0.0' }) },
@@ -252,7 +731,7 @@ describe('createTappifyHandler', () => {
       },
       actions: { send_push: () => ({ sent: 3 }) },
       context: { glossary: () => ({ summary: 'Funnel means…' }) },
-      work: { create: () => ({ id: 'ISS-1' }) },
+      work: { resolve: () => ({ id: 'ISS-1' }) },
       events: { 'release.shipped': vi.fn() },
     };
 
@@ -280,7 +759,7 @@ describe('createTappifyHandler', () => {
     expect((await call(options, '/tappify/context/glossary')).status).toBe(200);
     expect(
       (
-        await call(options, '/tappify/work/create', {
+        await call(options, '/tappify/work/resolve', {
           method: 'POST',
           body: body(),
         })

@@ -13,6 +13,17 @@ import type {
   ToolId,
   ToolInput,
 } from '../client/types';
+import type { AdsOperationMap } from './ads';
+import type { ChatOperationMap } from './chat';
+import type { CrashesOperationMap } from './crashes';
+import type {
+  KeywordMetricsInput,
+  KeywordMetricsResult,
+  KeywordSuggestionsInput,
+  KeywordSuggestionsResult,
+} from './keywords';
+import type { TappifyStorage } from './storage';
+import type { WorkServerOperationMap } from './work';
 
 /** Which install made the call, as the token's claims name it. */
 export interface TappifyInstall {
@@ -73,6 +84,8 @@ export interface TappifyRequest<TInput = unknown, TEvent = unknown> {
   input: TInput;
   credentials: TapCredentialValues;
   documents: TappifyDocuments;
+  /** The install's id-keyed collections; writes work only in an action handler. */
+  storage: TappifyStorage;
   /** The event payload on an events route, and `undefined` on every other. */
   event: TEvent | undefined;
   /** The idempotency key from `X-Tappify-Event-Id`; deduplicate writes on it. */
@@ -119,6 +132,8 @@ export interface MetricsSeries {
   unit: 'count' | 'ratio' | 'currency' | 'seconds' | 'bytes';
   /** One value per declared dimension, when the series is broken down. */
   dimensions?: Record<string, string>;
+  /** The store this series is for. Leave it out for a number that covers both. */
+  platform?: 'ios' | 'android';
   /** `[timestamp, value]` pairs, oldest first. */
   points: [string, number][];
 }
@@ -127,6 +142,21 @@ export interface MetricsSeries {
 export interface MetricsResponse {
   series: MetricsSeries[];
 }
+
+/** A link from a tool response to a page declared by the extension. */
+export interface ToolOpenLink {
+  page: string;
+  /** The page's sub-path, starting with `/`. */
+  path?: string;
+  /** Up to 10 search parameters, with up to 300 characters per value. */
+  search?: Record<string, string>;
+}
+
+/** A tool's card body with an optional link to an extension page. */
+export type ToolResponse<Body extends object = Record<string, unknown>> =
+  Body & {
+    open?: ToolOpenLink;
+  };
 
 /** What a mention route answers with: the items the owner can pick from. */
 export interface MentionItems {
@@ -142,13 +172,21 @@ export interface ContextBlock {
 }
 
 /** The work-tracker operations a handler's `work` table can answer. */
-export type WorkOperation =
-  | 'list_containers'
-  | 'create'
-  | 'attach'
-  | 'comment'
-  | 'status'
-  | 'resolve';
+export type WorkOperation = keyof WorkServerOperationMap;
+
+/** The ads operations a handler's `ads` table can answer. */
+export type AdsOperation = keyof AdsOperationMap;
+
+/** The chat operations a handler's `chat` table can answer. */
+export type ChatOperation = keyof ChatOperationMap;
+
+/** SDK v2 compatibility routes, excluded from the current work protocol. */
+export interface LegacyWorkHandlers {
+  /** @deprecated Implement set_status and use describe_container for status metadata. */
+  status?: TappifyRouteHandler<Record<string, unknown>, unknown>;
+  /** @deprecated Implement set_status to support both resolving and reopening. */
+  resolve?: TappifyRouteHandler<Record<string, unknown>, unknown>;
+}
 
 /** The second argument of `verifyTappifyToken`. */
 export interface VerifyTokenOptions {
@@ -164,8 +202,8 @@ export interface VerifyTokenOptions {
  * The routes and settings `createTappifyHandler` builds a fetch handler from.
  *
  * @remarks
- * The `tools`, `actions` and `procedures` tables are keyed by the names the
- * augmentation `tappify extension types` writes, so a handler for an undeclared
+ * The `tools`, `actions` and `procedures` tables are keyed by the extension's
+ * declared names, so a handler for an undeclared
  * name does not compile. `events` is keyed by Tappify's own event catalogue and
  * `work` by the fixed set of work operations; `mentions` and `context` take any id.
  * A route Tappify calls with no handler registered answers 404 with
@@ -181,11 +219,21 @@ export interface TappifyHandlerOptions {
   jwks?: JSONWebKeySet;
   /** The prefix your framework mounts the handler under, such as `/api`. */
   basePath?: string;
+  /**
+   * The Tappify origin `storage` calls. Defaults to the origin of `jwksUrl`, so
+   * it follows the environment that is calling you.
+   */
+  baseUrl?: string;
+  /** A `fetch` of your own for `storage`, for a test or a proxy. */
+  fetch?: typeof fetch;
   /** Answers `GET /tappify/health`. Left out, the route answers `{ ok: true }`. */
   health?: () => TappifyHealth | Promise<TappifyHealth>;
   /** Answers `POST /tappify/metrics` for a connector contribution. */
   metrics?: TappifyRouteHandler<MetricsInput, MetricsResponse>;
-  /** One handler per declared tool, answering `POST /tappify/tools/<id>`. */
+  /**
+   * One handler per declared tool, answering `POST /tappify/tools/<id>`.
+   * A `ToolResponse` can link to one of the extension's pages.
+   */
   tools?: { [T in ToolId]?: TappifyRouteHandler<ToolInput<T>, unknown> };
   /** One handler per declared mention, answering `GET /tappify/mentions/<id>?q=`. */
   mentions?: Record<string, TappifyRouteHandler<{ q: string }, MentionItems>>;
@@ -208,11 +256,48 @@ export interface TappifyHandlerOptions {
       TapHostEvents[E]
     >;
   };
-  /** One handler per work operation, answering `POST /tappify/work/<operation>`. */
+  /**
+   * One handler per work operation, answering `POST /tappify/work/<operation>`.
+   * If set_status is absent, a resolved target can invoke legacy resolve with
+   * id set to externalItemId. Its legacy result is returned unchanged; reopening
+   * needs set_status. Failures from a present set_status handler never fall back.
+   */
   work?: {
-    [O in WorkOperation]?: TappifyRouteHandler<
-      Record<string, unknown>,
-      unknown
+    [O in keyof WorkServerOperationMap]?: TappifyRouteHandler<
+      WorkServerOperationMap[O]['input'],
+      WorkServerOperationMap[O]['output']
+    >;
+  } & LegacyWorkHandlers;
+  /** One handler per ads operation, answering `POST /tappify/ads/<operation>`. */
+  ads?: {
+    [O in keyof AdsOperationMap]?: TappifyRouteHandler<
+      AdsOperationMap[O]['input'],
+      AdsOperationMap[O]['output']
+    >;
+  };
+  /**
+   * One handler per keyword data operation, answering
+   * `POST /tappify/keywords/<operation>`.
+   */
+  keywords?: {
+    metrics?: TappifyRouteHandler<KeywordMetricsInput, KeywordMetricsResult>;
+    suggestions?: TappifyRouteHandler<
+      KeywordSuggestionsInput,
+      KeywordSuggestionsResult
+    >;
+  };
+  /** One handler per crashes operation, answering `POST /tappify/crashes/<operation>`. */
+  crashes?: {
+    [O in keyof CrashesOperationMap]?: TappifyRouteHandler<
+      CrashesOperationMap[O]['input'],
+      CrashesOperationMap[O]['output']
+    >;
+  };
+  /** One handler per chat operation, answering `POST /tappify/chat/<operation>`. */
+  chat?: {
+    [O in keyof ChatOperationMap]?: TappifyRouteHandler<
+      ChatOperationMap[O]['input'],
+      ChatOperationMap[O]['output']
     >;
   };
 }

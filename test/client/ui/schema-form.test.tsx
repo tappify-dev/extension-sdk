@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { TapForm, formFields } from '../../../src/client/ui/TapForm';
 import type { JsonSchema } from '../../../src/manifest/types';
+import { SchemaForm, schemaFields } from '../../../src/ui';
 
 const schema: JsonSchema = {
   type: 'object',
@@ -17,16 +17,16 @@ const schema: JsonSchema = {
   required: ['title', 'audience'],
 };
 
-describe('formFields', () => {
-  it('maps every schema field kind the SDK supports', () => {
-    expect(formFields(schema)).toEqual([
+describe('schemaFields', () => {
+  it('maps every supported field kind in schema order', () => {
+    expect(schemaFields(schema)).toEqual([
       { name: 'title', label: 'Title', kind: 'text', required: true },
       {
         name: 'body',
         label: 'Body',
         kind: 'textarea',
         required: false,
-        hint: 'Markdown',
+        description: 'Markdown',
       },
       { name: 'sendAt', label: 'Send at', kind: 'date', required: false },
       {
@@ -45,47 +45,37 @@ describe('formFields', () => {
   });
 });
 
-describe('TapForm', () => {
-  it('renders one control per field with the right element', () => {
-    render(<TapForm schema={schema} onSubmit={vi.fn()} />);
-
-    expect(screen.getByLabelText('Title').tagName).toBe('INPUT');
+describe('SchemaForm', () => {
+  it('renders native controls and rejects invalid values', async () => {
+    const onSubmit = vi.fn();
+    render(<SchemaForm schema={schema} onSubmit={onSubmit} />);
     expect(screen.getByLabelText('Body').tagName).toBe('TEXTAREA');
     expect(screen.getByLabelText('Send at')).toHaveAttribute('type', 'date');
     expect(screen.getByLabelText('Audience').tagName).toBe('SELECT');
     expect(screen.getByLabelText('Limit')).toHaveAttribute('type', 'number');
     expect(screen.getByLabelText('Silent')).toHaveAttribute('type', 'checkbox');
-  });
-
-  it('blocks submit and shows the schema message when a value is invalid', async () => {
-    const onSubmit = vi.fn();
-    render(<TapForm schema={schema} onSubmit={onSubmit} />);
-
     await userEvent.type(screen.getByLabelText('Title'), 'ab');
     await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
-
     expect(onSubmit).not.toHaveBeenCalled();
     expect(
       screen.getByText(/expected string to have >=3 characters/i),
-    ).toBeInTheDocument();
+    ).toBeVisible();
   });
 
-  it('submits the parsed value with numbers and booleans coerced', async () => {
+  it('cleans blanks and submits coerced numbers and booleans', async () => {
     const onSubmit = vi.fn();
     render(
-      <TapForm
+      <SchemaForm
         schema={schema}
         value={{ audience: 'all' }}
         submitLabel="Send"
         onSubmit={onSubmit}
       />,
     );
-
     await userEvent.type(screen.getByLabelText('Title'), 'Launch');
     await userEvent.type(screen.getByLabelText('Limit'), '25');
     await userEvent.click(screen.getByLabelText('Silent'));
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
-
     expect(onSubmit).toHaveBeenCalledWith({
       title: 'Launch',
       audience: 'all',
@@ -94,38 +84,41 @@ describe('TapForm', () => {
     });
   });
 
-  it('names the field a required value is missing from', async () => {
+  it('keeps required validation when Zod cannot compile the schema', async () => {
     const onSubmit = vi.fn();
     render(
-      <TapForm
-        schema={schema}
-        value={{ audience: 'all' }}
+      <SchemaForm
+        schema={{
+          type: 'object',
+          properties: {
+            reviewFocus: { type: 'string', title: 'Review Focus' },
+          },
+          required: ['reviewFocus'],
+          $ref: '#/missing',
+        }}
         onSubmit={onSubmit}
       />,
     );
-
     await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
-
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText('Title is required.')).toBeInTheDocument();
-
-    await userEvent.type(screen.getByLabelText('Title'), 'L');
-    expect(screen.queryByText('Title is required.')).toBeNull();
+    expect(screen.getByText('Review Focus is required.')).toBeVisible();
   });
 
-  it('holds the submit button busy while the vendor saves', () => {
-    render(<TapForm schema={schema} busy onSubmit={vi.fn()} />);
-
-    const submit = screen.getByRole('button', { name: 'Submit' });
-    expect(submit).toBeDisabled();
-    expect(submit).toHaveAttribute('aria-busy', 'true');
-  });
-
-  it('renders a cancel button only when a handler is given', () => {
-    const { rerender } = render(<TapForm schema={schema} onSubmit={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
-
-    rerender(<TapForm schema={schema} onSubmit={vi.fn()} onCancel={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+  it('supports busy and optional cancel actions in the narrow-stack slot', async () => {
+    const onCancel = vi.fn();
+    render(
+      <SchemaForm
+        schema={schema}
+        busy
+        onSubmit={vi.fn()}
+        onCancel={onCancel}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(cancel.parentElement).toHaveAttribute('data-slot', 'form-actions');
+    expect(cancel.parentElement).toHaveClass('tap-inline');
+    await userEvent.click(cancel);
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 });

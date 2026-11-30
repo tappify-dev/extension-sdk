@@ -20,6 +20,7 @@ export type TapErrorCode =
   | 'TAP_HANDLER_MISSING'
   | 'TAP_INTERNAL_ERROR'
   | 'TAP_WEBHOOK_REJECTED'
+  | 'TAP_STORAGE_REJECTED'
   | 'TAP_TEST_TARGET_INVALID';
 
 /**
@@ -47,6 +48,7 @@ export const TAP_ERROR_CODES: readonly TapErrorCode[] = [
   'TAP_HANDLER_MISSING',
   'TAP_INTERNAL_ERROR',
   'TAP_WEBHOOK_REJECTED',
+  'TAP_STORAGE_REJECTED',
   'TAP_TEST_TARGET_INVALID',
 ];
 
@@ -66,7 +68,8 @@ const CODE_SET = new Set<string>(TAP_ERROR_CODES);
  *
  * @example
  * ```tsx
- * import { TapError, TapErrorState, useTapQuery } from '@tappify/extension-sdk';
+ * import { TapError, useTapQuery } from '@tappify/extension-sdk';
+ * import { ErrorState } from '@tappify/extension-sdk/ui';
  *
  * function Revenue() {
  *   const revenue = useTapQuery({
@@ -74,7 +77,7 @@ const CODE_SET = new Set<string>(TAP_ERROR_CODES);
  *     range: { from: '2026-09-01', to: '2026-09-08' },
  *   });
  *   if (TapError.is(revenue.error) && revenue.error.code === 'TAP_SCOPE_MISSING') {
- *     return <TapErrorState title="Revenue is not shared with this extension" />;
+ *     return <ErrorState title="Revenue is not shared with this extension" />;
  *   }
  *   return <span>{revenue.data?.mrr ?? 0}</span>;
  * }
@@ -112,7 +115,7 @@ export class TapError extends Error {
  * `createTappifyHandler` catches it and answers `{ error: { code, message } }`
  * with `status`, or 400 when no status was given; the host relays both to the
  * calling mount, where they arrive as the `error` of `useTapServer`. Pick a code
- * of your own and keep it stable — the SDK's own codes are `SERVER_ERROR_CODES` —
+ * of your own and keep it stable. The SDK's own codes are `SERVER_ERROR_CODES`,
  * and write the message for the owner, who reads it on screen.
  *
  * @example

@@ -1,8 +1,17 @@
 import { z } from 'zod';
 import {
+  ADS_CHANGES,
+  ADS_LEVELS,
+  ADS_LEVEL_CHANGES,
+  ADS_SHARED_METRICS,
   CATEGORIES,
   CHARTS,
+  CHAT_DESTINATION_MODES,
+  CRASHES_OPERATIONS,
   EVENTS,
+  GENERATION_LIMITS,
+  KEYWORD_DATA_OPERATIONS,
+  KEYWORD_DATA_PLATFORMS,
   PAGE_KEYS,
   SCOPE_KEYS,
   SERVED_SDK_MAJORS,
@@ -11,10 +20,17 @@ import {
   findScope,
   slotsForPage,
 } from './constants';
+import { generationSchemaIssues } from './generation-schema';
+import {
+  STANDARD_METRICS,
+  STANDARD_METRIC_KEYS,
+  isStandardMetricKey,
+} from './standard-metrics';
 import type {
   ExtensionManifest,
   ManifestIssue,
   ManifestValidation,
+  WorkDirection,
 } from './types';
 
 const SLUG = /^[a-z][a-z0-9-]{2,39}$/;
@@ -26,7 +42,7 @@ const DOMAIN_EVENT = /^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
 const jsonSchema = z
   .record(z.string(), z.unknown())
   .describe(
-    'A JSON Schema object. `tappify extension types` turns it into a TypeScript type.',
+    'A JSON Schema object used to validate and type the declared values.',
   );
 
 /** The serialised size Tappify accepts for a tool or action input schema. */
@@ -261,9 +277,9 @@ const settingsContribution = z
 const storageCollection = z
   .object({
     scope: z
-      .enum(['user', 'install', 'organization'])
+      .enum(['user', 'install', 'organization', 'project'])
       .describe(
-        'Who the documents belong to: one `user`, the whole `install`, or the `organization`.',
+        'Who the documents belong to: one `user`, the whole `install`, the `organization`, or one `project`. On an organization install, `project` keeps a separate set of documents for each project.',
       ),
     singleton: z
       .boolean()
@@ -333,6 +349,12 @@ const connectorContribution = z
               .describe(
                 "The scopes asked of the outside service. These are that service's scopes, not Tappify's.",
               ),
+            tokenRequestEncoding: z
+              .enum(['form', 'json'])
+              .describe(
+                'The request body encoding for authorization-code and refresh token exchanges. When omitted, uses form encoding (application/x-www-form-urlencoded); json uses application/json.',
+              )
+              .optional(),
           })
           .strict()
           .describe('The endpoints, for `method: "oauth"`.')
@@ -392,6 +414,27 @@ const connectorContribution = z
               .max(90)
               .describe('How many days of history to fetch on the first sync.')
               .optional(),
+            standard: z
+              .enum(STANDARD_METRIC_KEYS)
+              .describe(
+                'The standard metric this one reports. Tappify features read standard metrics without knowing which extension supplied them.',
+              )
+              .optional(),
+            private: z
+              .boolean()
+              .describe(
+                "Keeps this metric out of other extensions' `connected-metrics` reads.",
+              )
+              .optional(),
+            restateDays: z
+              .number()
+              .int()
+              .min(0)
+              .max(90)
+              .describe(
+                'How many days before the newest stored value Tappify asks for again on each sync, for numbers that settle late.',
+              )
+              .optional(),
           })
           .strict(),
       )
@@ -420,8 +463,44 @@ const webhookContribution = z
   })
   .strict();
 
+const generationSchema = z
+  .record(z.string(), z.unknown(), {
+    error: 'A generation schema is an object at the root.',
+  })
+  .superRefine((schema, ctx) => {
+    for (const message of generationSchemaIssues(schema)) {
+      ctx.addIssue({ code: 'custom', message });
+    }
+  })
+  .describe('An object at the root, using the generation JSON Schema subset.');
+
 const aiContribution = z
   .object({
+    generations: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/),
+            description: z.string().min(10).max(200),
+            instructions: z
+              .string()
+              .min(1)
+              .max(200)
+              .regex(/\.(?:md|markdown)$/i)
+              .describe(
+                'The markdown file in the bundle, as a path relative to the manifest. At most 4,000 words.',
+              ),
+            input: generationSchema,
+            output: generationSchema,
+          })
+          .strict(),
+      )
+      .max(
+        GENERATION_LIMITS.perExtension,
+        'An extension declares at most 5 generations.',
+      )
+      .describe('Host-run AI generations. Needs the `ai:generate` scope.')
+      .optional(),
     tools: z
       .array(
         z
@@ -470,7 +549,7 @@ const aiContribution = z
               .min(1)
               .max(200)
               .describe(
-                'The path that answers the picker with `{ items: [{ id, label }] }`. The host always calls `/tappify/mentions/<id>` under `server.baseUrl` — the route `createTappifyHandler` serves — so write that path here; it records the route, it does not choose it.',
+                'The path that answers the picker with `{ items: [{ id, label }] }`. The host always calls `/tappify/mentions/<id>` under `server.baseUrl`, which is the route `createTappifyHandler` serves. Write that path here; it records the route, it does not choose it.',
               ),
           })
           .strict(),
@@ -651,7 +730,7 @@ const aiContribution = z
 const statusNames = (stage: string) =>
   z.array(z.string()).describe(`Your own status names that mean ${stage}.`);
 
-const workContribution = z
+const legacyWorkContribution = z
   .object({
     kind: z
       .enum(['tracker', 'docs', 'chat'])
@@ -727,6 +806,369 @@ const workContribution = z
       .enum(['user', 'install'])
       .describe(
         'Whether items are created as the owner who asked (`user`) or as the install itself.',
+      ),
+  })
+  .strict();
+
+const workDirection = z.enum([
+  'none',
+  'to_provider',
+  'from_provider',
+  'two-way',
+]);
+
+const workAuth = z.discriminatedUnion('method', [
+  z
+    .object({
+      method: z.literal('oauth'),
+      provider: z.string().min(1).describe('The OAuth provider identifier.'),
+      scopes: z
+        .array(z.string())
+        .describe('The scopes requested from the provider.'),
+    })
+    .strict(),
+  z
+    .object({
+      method: z.literal('api_key'),
+      fields: z.array(credentialField).max(20),
+    })
+    .strict(),
+]);
+
+const currentWorkContribution = legacyWorkContribution.extend({
+  container: legacyWorkContribution.shape.container
+    .describe(
+      'Deprecated. Resolve containers dynamically with describe_container.',
+    )
+    .optional(),
+  fields: legacyWorkContribution.shape.fields
+    .describe('Deprecated. Resolve fields dynamically with describe_container.')
+    .optional(),
+  comments: z.union([
+    z
+      .enum(['two-way', 'none'])
+      .describe('Deprecated. Declare a comments capability object.'),
+    z
+      .object({
+        direction: workDirection,
+        supportsEdits: z.literal(false),
+        supportsDeletes: z.literal(false),
+      })
+      .strict(),
+  ]),
+  status: z
+    .object({
+      direction: workDirection,
+      webhook: z.string().regex(DOMAIN_EVENT).optional(),
+      map: z
+        .object({
+          open: statusNames('not started'),
+          in_progress: statusNames('under way'),
+          done: statusNames('finished'),
+        })
+        .strict()
+        .describe(
+          'Deprecated. Resolve statuses dynamically with describe_container.',
+        )
+        .optional(),
+    })
+    .strict()
+    .optional(),
+  auth: workAuth.describe('How owners authenticate the work destination.'),
+});
+
+const workContribution = z.union([
+  currentWorkContribution,
+  legacyWorkContribution.describe(
+    'Deprecated SDK v2 work declaration. Migrate to work capabilities and auth.',
+  ),
+]);
+
+const adsRoleNotAvailable = (role: string) =>
+  z
+    .never({
+      error: `The ${role} role is not available yet. Declare acquisition only.`,
+    })
+    .describe('Not available yet.')
+    .optional();
+
+const adsAcquisition = z
+  .object({
+    levels: z
+      .array(
+        z
+          .object({
+            level: z.enum(ADS_LEVELS).describe('The level this entry is for.'),
+            label: z
+              .string()
+              .min(1)
+              .max(40)
+              .describe(
+                'What your network calls this level, such as "Ad set". Owners read it in the Ads section.',
+              ),
+            changes: z
+              .array(z.enum(ADS_CHANGES))
+              .describe(
+                'What Tappify may change on this level. Leave it out for a level owners can only read. Needs the `ads:manage` scope.',
+              )
+              .optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(ADS_LEVELS.length)
+      .describe(
+        'The levels of your network this extension reports. A campaign level is required.',
+      ),
+    metrics: z
+      .array(
+        z
+          .object({
+            key: z.enum(ADS_SHARED_METRICS).describe('The shared number.'),
+            definition: z
+              .string()
+              .min(10)
+              .max(300)
+              .describe(
+                'What this number counts on your network, in one sentence. Owners and the assistant read it beside the number.',
+              ),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(ADS_SHARED_METRICS.length)
+      .describe('The shared numbers this extension reports.'),
+    extraMetrics: z
+      .array(
+        z
+          .object({
+            key: z
+              .string()
+              .regex(SNAKE_CASE)
+              .describe('The key rows carry this number under.'),
+            label: z
+              .string()
+              .min(1)
+              .max(60)
+              .describe('The label owners read on the number.'),
+            unit: z
+              .enum(['count', 'ratio', 'currency', 'seconds', 'bytes'])
+              .describe('How the value is formatted.'),
+            definition: z
+              .string()
+              .min(10)
+              .max(300)
+              .describe('What this number counts, in one sentence.'),
+          })
+          .strict(),
+      )
+      .max(20)
+      .describe('Numbers your network reports beyond the shared ones.')
+      .optional(),
+    detailPanels: z
+      .array(
+        z
+          .object({
+            id: contributionId,
+            level: z
+              .enum(['campaign', 'ad_group'])
+              .describe('The level whose view this panel is drawn in.'),
+            entry: entryPath,
+          })
+          .strict(),
+      )
+      .max(2)
+      .describe(
+        'Panels the host draws inside a campaign or ad group view for settings only your network has. Needs the `ui:render` scope.',
+      )
+      .optional(),
+    createPanel: z
+      .object({ id: contributionId, entry: entryPath })
+      .strict()
+      .describe(
+        'The panel the host opens when an owner creates a campaign on your network. Needs the `ui:render` scope.',
+      )
+      .optional(),
+  })
+  .strict();
+
+const adsContribution = z
+  .object({
+    auth: workAuth.describe('How owners sign in to the ad network.'),
+    sync: z
+      .enum(['15m', '1h', '6h', '24h'])
+      .describe('How often Tappify asks your server for ads data.'),
+    backfillDays: z
+      .number()
+      .int()
+      .min(1)
+      .max(90)
+      .describe(
+        'How many days of history to fetch on the first sync. 30 when omitted.',
+      )
+      .optional(),
+    acquisition: adsAcquisition.describe(
+      'The campaigns, ad groups, ads and keywords this network runs, and their numbers.',
+    ),
+    attribution: adsRoleNotAvailable('attribution'),
+    monetization: adsRoleNotAvailable('monetization'),
+  })
+  .strict()
+  .superRefine((ads, ctx) => {
+    const seen = new Set<string>();
+    for (const [index, entry] of ads.acquisition.levels.entries()) {
+      if (seen.has(entry.level)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['acquisition', 'levels', index, 'level'],
+          message: `acquisition.levels lists ${entry.level} twice. Declare each level once.`,
+        });
+      }
+      seen.add(entry.level);
+    }
+    if (!seen.has('campaign')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['acquisition', 'levels'],
+        message:
+          'An ad network declares a campaign level. Add { "level": "campaign" } to acquisition.levels.',
+      });
+    }
+    const shared = new Set<string>(ADS_SHARED_METRICS);
+    for (const [index, metric] of (
+      ads.acquisition.extraMetrics ?? []
+    ).entries()) {
+      if (shared.has(metric.key)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['acquisition', 'extraMetrics', index, 'key'],
+          message: `"${metric.key}" is a shared number. Declare it under acquisition.metrics instead.`,
+        });
+      }
+    }
+    const panels = new Set<string>();
+    for (const [index, panel] of (
+      ads.acquisition.detailPanels ?? []
+    ).entries()) {
+      if (panels.has(panel.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['acquisition', 'detailPanels', index, 'id'],
+          message: `Two panels are named "${panel.id}". Give each panel its own id.`,
+        });
+      }
+      panels.add(panel.id);
+    }
+    const create = ads.acquisition.createPanel;
+    if (create && panels.has(create.id)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['acquisition', 'createPanel', 'id'],
+        message: `Two panels are named "${create.id}". Give each panel its own id.`,
+      });
+    }
+  });
+
+const keywordDataContribution = z
+  .object({
+    supports: z
+      .array(z.enum(KEYWORD_DATA_OPERATIONS))
+      .min(1)
+      .max(KEYWORD_DATA_OPERATIONS.length)
+      .describe(
+        'What your server answers: `metrics` for the volume and difficulty of given keywords, `suggestions` for keywords related to given seeds.',
+      ),
+    platforms: z
+      .array(z.enum(KEYWORD_DATA_PLATFORMS))
+      .min(1)
+      .max(KEYWORD_DATA_PLATFORMS.length)
+      .describe('The stores your keyword data covers.'),
+  })
+  .strict()
+  .superRefine((keywordData, ctx) => {
+    const operations = new Set<string>();
+    for (const [index, operation] of keywordData.supports.entries()) {
+      if (operations.has(operation)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['supports', index],
+          message: `supports lists ${operation} twice. Declare each operation once.`,
+        });
+      }
+      operations.add(operation);
+    }
+    const platforms = new Set<string>();
+    for (const [index, platform] of keywordData.platforms.entries()) {
+      if (platforms.has(platform)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['platforms', index],
+          message: `platforms lists ${platform} twice. Declare each platform once.`,
+        });
+      }
+      platforms.add(platform);
+    }
+  });
+
+const crashesContribution = z
+  .object({
+    supports: z
+      .array(z.enum(CRASHES_OPERATIONS))
+      .min(1)
+      .max(CRASHES_OPERATIONS.length)
+      .describe(
+        'What your server answers: `groups` for the crash groups your crash reporter holds, `details` for the stack trace and breadcrumbs of one group. `groups` is required.',
+      ),
+  })
+  .strict()
+  .superRefine((crashes, ctx) => {
+    const operations = new Set<string>();
+    for (const [index, operation] of crashes.supports.entries()) {
+      if (operations.has(operation)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['supports', index],
+          message: `supports lists ${operation} twice. Declare each operation once.`,
+        });
+      }
+      operations.add(operation);
+    }
+    if (crashes.supports.length > 0 && !operations.has('groups')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['supports'],
+        message: 'A crash reporter supports groups. Add "groups" to supports.',
+      });
+    }
+  });
+
+const chatContribution = z
+  .object({
+    auth: z
+      .object({
+        method: z.literal('oauth', {
+          error:
+            'A chat extension signs in with OAuth. Set auth.method to "oauth"; Tappify takes no API keys or pasted webhook URLs for chat.',
+        }),
+        provider: z.string().min(1).describe('The OAuth provider identifier.'),
+        scopes: z
+          .array(z.string().min(1))
+          .min(
+            1,
+            'Ask the chat tool for at least one scope, such as "incoming-webhook".',
+          )
+          .describe(
+            "The scopes asked of the chat tool. These are that tool's scopes, not Tappify's.",
+          ),
+      })
+      .strict()
+      .describe(
+        'How owners sign in to the chat tool. Tappify runs the OAuth flow with the client set in the vendor portal and hands your server the token response.',
+      ),
+    destination: z
+      .enum(CHAT_DESTINATION_MODES)
+      .describe(
+        "Where the owner chooses the channel: `from_oauth` when the chat tool's own consent screen asks for it, `picked` when Tappify shows the options your server answers on `/tappify/chat/destinations`.",
       ),
   })
   .strict();
@@ -848,14 +1290,14 @@ const manifestObject = z
     installScope: z
       .enum(['project', 'organization'])
       .describe(
-        'Whether one install belongs to a single project or to a whole organization. An organization install contributes no pages, tabs, widgets or series, because those render on a project.',
+        'Whether one install belongs to a single project or to a whole organization. An organization install may contribute pages and tabs, which open in whichever project the person is in; it cannot contribute widgets or series.',
       ),
     scopes: z
       .array(scopeEntry)
       .min(1)
       .max(SCOPE_KEYS.length)
       .describe(
-        'The permissions an owner grants at install. Declare only what your contributions use.',
+        'The permissions an owner grants at install. Declare only what your contributions use. `purchases:read` and `purchases:link` require a project install. `purchases:link` requires a justification.',
       ),
     contributes: z
       .object({
@@ -930,7 +1372,27 @@ const manifestObject = z
           .optional(),
         work: workContribution
           .describe(
-            'The work destination this extension creates issues, pages or messages in. Needs the `work:create` and `work:sync` scopes.',
+            'The work destination this extension creates issues, pages or messages in. Needs `review.threads:read` and `work:create`; active comment or status sync also needs `work:sync`.',
+          )
+          .optional(),
+        ads: adsContribution
+          .describe(
+            'The ad network this extension brings into the Ads section: sign-in, sync and what it reports. Needs the `ads:sync` scope; declared changes also need `ads:manage`.',
+          )
+          .optional(),
+        keywordData: keywordDataContribution
+          .describe(
+            'The keyword data this extension supplies to Keywords, shown with this extension named as the source. Needs the `keywords:write` scope.',
+          )
+          .optional(),
+        crashes: crashesContribution
+          .describe(
+            'The crash reporter this extension reads crash groups from, written into the project. Needs the `crashes:write` scope.',
+          )
+          .optional(),
+        chat: chatContribution
+          .describe(
+            'The chat tool this extension posts project notifications to: how owners sign in and where they choose the channel. Needs the `notifications:deliver` scope.',
           )
           .optional(),
       })
@@ -976,7 +1438,7 @@ const manifestObject = z
       })
       .strict()
       .describe(
-        'Your own server: where the host calls it, and what it answers. Required once you declare a connector, a webhook, an assistant contribution, a work destination or a procedure.',
+        'Your own server: where the host calls it, and what it answers. Required once you declare a connector, a webhook, an assistant contribution, a work destination, an ad network, keyword data, a crash reporter, a chat tool or a procedure.',
       )
       .optional(),
     telemetry: z
@@ -1048,7 +1510,9 @@ function hasRenderedSurface(
     (contributes.widgets?.length ?? 0) > 0 ||
     (contributes.rowActions?.length ?? 0) > 0 ||
     (contributes.markers?.length ?? 0) > 0 ||
-    contributes.settings !== undefined
+    contributes.settings !== undefined ||
+    (contributes.ads?.acquisition.detailPanels?.length ?? 0) > 0 ||
+    contributes.ads?.acquisition.createPanel !== undefined
   );
 }
 
@@ -1126,6 +1590,56 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
       ['scopes'],
       'the connector writes metrics into the metrics store.',
     );
+  }
+
+  const standardOwners = new Map<string, string>();
+  for (const [index, metric] of (
+    contributes.connector?.metrics ?? []
+  ).entries()) {
+    const path = ['contributes', 'connector', 'metrics', index];
+    if (isStandardMetricKey(metric.standard)) {
+      if (metric.private) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [...path, 'private'],
+          message:
+            'A metric that reports a standard key is read by Tappify features and cannot be private.',
+        });
+      }
+      const expected = STANDARD_METRICS[metric.standard];
+      if (metric.unit !== expected.unit) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [...path, 'unit'],
+          message: `Metric "${metric.key}" reports ${metric.standard} as "${metric.unit}", but that standard metric is "${expected.unit}". Change the unit or remove "standard".`,
+        });
+      }
+      if (metric.kind !== expected.kind) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [...path, 'kind'],
+          message: `Metric "${metric.key}" reports ${metric.standard} as a ${metric.kind}, but that standard metric is a ${expected.kind}. Change the kind or remove "standard".`,
+        });
+      }
+      const first = standardOwners.get(metric.standard);
+      if (first === undefined) {
+        standardOwners.set(metric.standard, metric.key);
+      } else {
+        ctx.addIssue({
+          code: 'custom',
+          path: [...path, 'standard'],
+          message: `Metrics "${first}" and "${metric.key}" both report ${metric.standard}. Only one metric in an extension can report a standard metric.`,
+        });
+      }
+    }
+    const backfill = metric.backfillDays ?? 30;
+    if (metric.restateDays !== undefined && metric.restateDays > backfill) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...path, 'restateDays'],
+        message: `Metric "${metric.key}" restates ${metric.restateDays} days but only backfills ${backfill}. Lower restateDays or raise backfillDays.`,
+      });
+    }
   }
 
   const webhookEventsAs = (as: 'alert' | 'banner' | 'event'): Set<string> =>
@@ -1221,6 +1735,26 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
     );
   }
 
+  if (ai?.generations?.length && !granted.has('ai:generate')) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['scopes'],
+      message:
+        'Add the "ai:generate" scope: generations spend the project’s AI credits.',
+    });
+  }
+  const generationIds = new Set<string>();
+  for (const [index, generation] of (ai?.generations ?? []).entries()) {
+    if (generationIds.has(generation.id)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['contributes', 'ai', 'generations', index, 'id'],
+        message: `Generation ids are unique: "${generation.id}" appears twice.`,
+      });
+    }
+    generationIds.add(generation.id);
+  }
+
   const toolIds = new Set((ai?.tools ?? []).map(tool => tool.id));
   for (const [index, prompt] of (ai?.prompts ?? []).entries()) {
     for (const [afterIndex, toolId] of (prompt.after ?? []).entries()) {
@@ -1235,22 +1769,126 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
   }
 
   if (contributes.work) {
+    const work = contributes.work;
+    const legacy = isLegacyWork(work);
+    if (!legacy || !granted.has('reviews:read')) {
+      requireScope(
+        'review.threads:read',
+        ['scopes'],
+        'the work destination reads Review threads.',
+      );
+    }
     requireScope(
       'work:create',
       ['scopes'],
       'the work destination creates items.',
     );
+    const comments: WorkDirection =
+      typeof work.comments === 'string'
+        ? work.comments
+        : work.comments.direction;
+    const status: WorkDirection = work.status
+      ? 'direction' in work.status
+        ? work.status.direction
+        : 'from_provider'
+      : 'none';
+    if (comments !== 'none' || status !== 'none') {
+      requireScope(
+        'work:sync',
+        ['scopes'],
+        'the work destination syncs comments or status.',
+      );
+    }
+    if (work.identity === 'user') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['contributes', 'work', 'identity'],
+        message:
+          'Per-user work identity is not supported. Set identity to "install".',
+      });
+    }
+  }
+
+  if (contributes.ads) {
     requireScope(
-      'work:sync',
+      'ads:sync',
       ['scopes'],
-      'the work destination syncs comments and status.',
+      'this extension brings ads data into Tappify.',
+    );
+    const levels = contributes.ads.acquisition.levels;
+    if (levels.some(entry => (entry.changes?.length ?? 0) > 0)) {
+      requireScope(
+        'ads:manage',
+        ['scopes'],
+        'a declared level can be changed from Tappify.',
+      );
+    }
+    for (const [index, entry] of levels.entries()) {
+      const allowed = ADS_LEVEL_CHANGES[entry.level];
+      for (const change of entry.changes ?? []) {
+        if (allowed.includes(change)) continue;
+        const name = entry.level.replace('_', ' ');
+        const article = name.startsWith('a') ? 'An' : 'A';
+        ctx.addIssue({
+          code: 'custom',
+          path: [
+            'contributes',
+            'ads',
+            'acquisition',
+            'levels',
+            index,
+            'changes',
+          ],
+          message: `${article} ${name} cannot change ${change}. It can change: ${allowed.join(', ')}.`,
+        });
+      }
+    }
+  }
+
+  if (contributes.keywordData) {
+    requireScope(
+      'keywords:write',
+      ['scopes'],
+      'this extension supplies keyword data to Tappify.',
     );
   }
 
+  if (contributes.crashes) {
+    requireScope(
+      'crashes:write',
+      ['scopes'],
+      'the extension writes crash groups into the project.',
+    );
+  }
+
+  if (contributes.chat) {
+    requireScope(
+      'notifications:deliver',
+      ['scopes'],
+      'the extension posts project notifications into a chat channel.',
+    );
+    if (manifest.installScope === 'organization') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['installScope'],
+        message:
+          'A chat extension installs on a project, because a channel receives one project\'s notifications. Set installScope to "project".',
+      });
+    }
+  }
+
   const needsServer =
+    contributes.ads !== undefined ||
+    contributes.keywordData !== undefined ||
+    contributes.crashes !== undefined ||
+    contributes.chat !== undefined ||
     contributes.connector !== undefined ||
     (contributes.webhooks?.length ?? 0) > 0 ||
-    ai !== undefined ||
+    (ai !== undefined &&
+      (ai.generations === undefined ||
+        Object.entries(ai).some(
+          ([key, value]) => key !== 'generations' && value !== undefined,
+        ))) ||
     contributes.work !== undefined ||
     manifest.server?.procedures !== undefined;
 
@@ -1259,7 +1897,7 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
       code: 'custom',
       path: ['server', 'baseUrl'],
       message:
-        'Set server.baseUrl: connectors, webhooks, assistant contributions, work destinations and procedures all call your server.',
+        'Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, chat tools, work destinations, ad networks and procedures all call your server.',
     });
   }
 
@@ -1297,14 +1935,22 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
   }
 
   if (manifest.installScope === 'organization') {
-    const forbidden = (['pages', 'tabs', 'widgets', 'series'] as const).filter(
+    if (granted.has('purchases:read') || granted.has('purchases:link')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['installScope'],
+        message: 'Purchase scopes require a project install.',
+      });
+    }
+
+    const forbidden = (['widgets', 'series'] as const).filter(
       key => (contributes[key]?.length ?? 0) > 0,
     );
     if (forbidden.length > 0) {
       ctx.addIssue({
         code: 'custom',
         path: ['installScope'],
-        message: `Organization-scoped extensions cannot contribute widgets, tabs, pages or series, because those render on a project. Remove ${forbidden.join(', ')}, or set installScope to "project".`,
+        message: `Organization-scoped extensions cannot contribute widgets or series, because those are placed on one project. Remove ${forbidden.join(', ')}, or set installScope to "project".`,
       });
     }
   }
@@ -1355,4 +2001,62 @@ export function validateManifest(value: unknown): ManifestValidation {
   }));
 
   return { ok: false, issues };
+}
+
+function isLegacyWork(
+  work: NonNullable<ExtensionManifest['contributes']['work']>,
+): boolean {
+  return !('auth' in work);
+}
+
+/** Migration warnings are separate from validation during SDK v2 compatibility. */
+export function workManifestWarnings(
+  manifest: ExtensionManifest,
+): ManifestIssue[] {
+  const work = manifest.contributes.work;
+  if (!work) return [];
+
+  const warnings: ManifestIssue[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- Migration diagnostics must inspect legacy fields.
+  if (work.container) {
+    warnings.push({
+      path: 'contributes.work.container',
+      message:
+        'Static work containers are deprecated. Resolve containers dynamically with describe_container.',
+    });
+  }
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- Migration diagnostics must inspect legacy fields.
+  if (work.fields) {
+    warnings.push({
+      path: 'contributes.work.fields',
+      message:
+        'Static work fields are deprecated. Resolve fields dynamically with describe_container.',
+    });
+  }
+  if (typeof work.comments === 'string') {
+    warnings.push({
+      path: 'contributes.work.comments',
+      message:
+        'String work comments are deprecated. Declare direction, supportsEdits: false and supportsDeletes: false.',
+    });
+  }
+  if (work.status?.map) {
+    warnings.push({
+      path: 'contributes.work.status.map',
+      message:
+        'Static work status maps are deprecated. Resolve statuses dynamically with describe_container.',
+    });
+  }
+  if (
+    isLegacyWork(work) &&
+    manifest.scopes.some(scope => scope.key === 'reviews:read') &&
+    !manifest.scopes.some(scope => scope.key === 'review.threads:read')
+  ) {
+    warnings.push({
+      path: 'scopes',
+      message:
+        'Using reviews:read for work is deprecated. Add review.threads:read for Review threads; reviews:read grants store-review access.',
+    });
+  }
+  return warnings;
 }

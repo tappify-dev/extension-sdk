@@ -203,7 +203,7 @@ function useHostQueryClient(): QueryClient {
   } catch {
     throw new TapError(
       'TAP_NO_QUERY_CLIENT',
-      'The Tappify host provides the query client. This hook runs only inside a Tappify mount — render the component from an entry declared in tappify.extension.json, or wrap it in renderWithTap() from @tappify/extension-sdk/testing.',
+      'The Tappify host provides the query client. This hook runs only inside a Tappify mount. Render the component from an entry declared in tappify.extension.json, or wrap it in renderWithTap() from @tappify/extension-sdk/testing.',
     );
   }
 }
@@ -213,19 +213,22 @@ function useHostQueryClient(): QueryClient {
  * and filter bar.
  *
  * @remarks
- * Each kind needs its own scope — `project` needs `projects:read`, `series` needs
+ * Each kind needs its own scope. `project` needs `projects:read`, `series` needs
  * `analytics:read`, `keywords` and `listing` need `store.metadata:read`, and
- * `reviews`, `crashes` and `revenue` need their own. A kind the install has not
- * granted comes back as a `TapError` with code `TAP_SCOPE_MISSING` in `error`. An
- * answer stays fresh for 30 seconds and a failed read is not retried, so
- * `refetch` is yours to call. The host adds only the country filter to the read:
+ * `reviews`, `crashes` and `revenue` need their own. `purchases` needs
+ * `purchases:read` and reads the project catalogue across all its apps. A kind
+ * the install has not granted comes back as a `TapError` with code
+ * `TAP_SCOPE_MISSING` in `error`. An answer stays fresh for 30 seconds and a
+ * failed read is not retried, so `refetch` is yours to call. The host adds only
+ * the country filter to the read:
  * pass `range` into a `series`, `reviews`, `crashes` or `revenue` query yourself,
  * and `platform` into a `series` query, which is the only kind that takes one.
  * Throws `TAP_NO_QUERY_CLIENT` when no Tappify mount provides the query client.
  *
  * @example
  * ```tsx
- * import { TapStat, useTapFilters, useTapQuery } from '@tappify/extension-sdk';
+ * import { useTapFilters, useTapQuery } from '@tappify/extension-sdk';
+ * import { Metric } from '@tappify/extension-sdk/ui';
  *
  * function Downloads() {
  *   const filters = useTapFilters();
@@ -235,25 +238,41 @@ function useHostQueryClient(): QueryClient {
  *   );
  *   const points = downloads.data?.points ?? [];
  *   const total = points.reduce((sum, point) => sum + point.value, 0);
- *   return <TapStat label="Downloads" value={total} />;
+ *   return <Metric label="Downloads" value={total} />;
  * }
  * ```
  *
  * @example
  * ```tsx
- * import { TapTable, useTapQuery } from '@tappify/extension-sdk';
+ * import { useTapQuery } from '@tappify/extension-sdk';
+ * import {
+ *   Table,
+ *   TableBody,
+ *   TableCell,
+ *   TableHead,
+ *   TableHeader,
+ *   TableRow,
+ * } from '@tappify/extension-sdk/ui';
  *
  * function Keywords() {
  *   const keywords = useTapQuery({ kind: 'keywords' });
  *   return (
- *     <TapTable
- *       columns={[
- *         { key: 'term', label: 'Term' },
- *         { key: 'position', label: 'Rank', align: 'end' },
- *       ]}
- *       rows={keywords.data?.keywords ?? []}
- *       rowKey={keyword => keyword.id}
- *     />
+ *     <Table>
+ *       <TableHeader>
+ *         <TableRow variant="header">
+ *           <TableHead>Term</TableHead>
+ *           <TableHead>Rank</TableHead>
+ *         </TableRow>
+ *       </TableHeader>
+ *       <TableBody>
+ *         {(keywords.data?.keywords ?? []).map(keyword => (
+ *           <TableRow key={keyword.id}>
+ *             <TableCell>{keyword.term}</TableCell>
+ *             <TableCell>{keyword.position}</TableCell>
+ *           </TableRow>
+ *         ))}
+ *       </TableBody>
+ *     </Table>
  *   );
  * }
  * ```
@@ -295,8 +314,7 @@ export function useTapQuery<Q extends TapQuery>(
  * filter bar.
  *
  * @remarks
- * The name and the input are narrowed by the `TapProcedureMap` augmentation
- * `tappify extension types` writes, so a procedure the manifest does not declare
+ * The name and input are narrowed by the extension's `TapProcedureMap`, so a procedure the manifest does not declare
  * does not compile; at runtime a name the host has no route for throws
  * `TAP_UNKNOWN_PROCEDURE`. The call carries the whole filter bar for you. An
  * answer stays fresh for 30 seconds and a failure is not retried; an error your
@@ -305,7 +323,8 @@ export function useTapQuery<Q extends TapQuery>(
  *
  * @example
  * ```tsx
- * import { TapButton, TapErrorState, useTapFilters, useTapServer } from '@tappify/extension-sdk';
+ * import { useTapFilters, useTapServer } from '@tappify/extension-sdk';
+ * import { Button, ErrorState } from '@tappify/extension-sdk/ui';
  *
  * function Summary() {
  *   const filters = useTapFilters();
@@ -315,9 +334,9 @@ export function useTapQuery<Q extends TapQuery>(
  *     { invalidateOn: ['settings.changed'] },
  *   );
  *   if (summary.error !== null) {
- *     return <TapErrorState title="The summary did not load" description={summary.error.message} />;
+ *     return <ErrorState title="The summary did not load" description={summary.error.message} />;
  *   }
- *   return <TapButton loading={summary.isLoading} onClick={summary.refetch}>Refresh</TapButton>;
+ *   return <Button loading={summary.isLoading} onClick={summary.refetch}>Refresh</Button>;
  * }
  * ```
  */
@@ -340,7 +359,7 @@ export function useTapServer<N extends TapProcedureName>(
   if (typeof procedure !== 'function') {
     throw new TapError(
       'TAP_UNKNOWN_PROCEDURE',
-      `Procedure "${name}" is not declared. Add it under server.procedures in tappify.extension.json, then run \`tappify extension types\`.`,
+      `Procedure "${name}" is not declared. Add it under server.procedures in tappify.extension.json and restart the dev server.`,
     );
   }
 
@@ -393,8 +412,7 @@ function asSingleton<T>(handle: unknown, collection: string): TapSingleton<T> {
  * Reads and writes the one document a singleton storage collection holds.
  *
  * @remarks
- * The argument is a collection name from the `TapStorageMap` augmentation
- * `tappify extension types` writes, and the collection has to be declared with
+ * The argument is a collection name from the extension's `TapStorageMap`, and the collection has to be declared with
  * `"singleton": true`; an id-keyed collection throws `TAP_UNKNOWN_COLLECTION`,
  * with the `tap.storage.<name>.list()` path in the message. `data` is `undefined`
  * while the first read is in flight and `null` until the document is first
@@ -404,17 +422,18 @@ function asSingleton<T>(handle: unknown, collection: string): TapSingleton<T> {
  *
  * @example
  * ```tsx
- * import { TapButton, useTapStorage } from '@tappify/extension-sdk';
+ * import { useTapStorage } from '@tappify/extension-sdk';
+ * import { Button } from '@tappify/extension-sdk/ui';
  *
  * function CompactToggle() {
  *   const preferences = useTapStorage('preferences');
  *   return (
- *     <TapButton
+ *     <Button
  *       loading={preferences.isLoading}
  *       onClick={() => void preferences.patch({ compact: true })}
  *     >
  *       Compact
- *     </TapButton>
+ *     </Button>
  *   );
  * }
  * ```

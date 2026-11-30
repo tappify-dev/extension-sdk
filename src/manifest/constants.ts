@@ -38,9 +38,25 @@ export const SCOPES = [
     requiresJustification: false,
   },
   {
+    key: 'review.threads:read',
+    label: 'Read Review threads',
+    description:
+      'Review threads, comments, screenshot descriptors, build context and safe device context',
+    requiresSecurityReview: false,
+    requiresJustification: false,
+  },
+  {
     key: 'crashes:read',
     label: 'Read crash data',
     description: 'Crash-free rate and issue counts',
+    requiresSecurityReview: false,
+    requiresJustification: false,
+  },
+  {
+    key: 'builds:read',
+    label: 'Read builds',
+    description:
+      'Build results: branch, commit, version, build number, duration and failure reason',
     requiresSecurityReview: false,
     requiresJustification: false,
   },
@@ -58,6 +74,29 @@ export const SCOPES = [
       'Write the metrics this extension declares into the metrics store',
     requiresSecurityReview: false,
     requiresJustification: false,
+  },
+  {
+    key: 'metrics:read',
+    label: 'Read connected metrics',
+    description:
+      'Read the metrics your other extensions sync, including custom ones',
+    requiresSecurityReview: false,
+    requiresJustification: true,
+  },
+  {
+    key: 'brand:read',
+    label: 'Read the brand kit',
+    description: 'Read this project’s colours, fonts and logo',
+    requiresSecurityReview: false,
+    requiresJustification: false,
+  },
+  {
+    key: 'members:read',
+    label: 'See who is in the workspace',
+    description:
+      'Read the names and access levels of the people in the workspace, without email addresses',
+    requiresSecurityReview: false,
+    requiresJustification: true,
   },
   {
     key: 'alerts:write',
@@ -112,7 +151,7 @@ export const SCOPES = [
   {
     key: 'work:sync',
     label: 'Sync work items',
-    description: 'Two-way comments and status on created work items',
+    description: 'Sync comments and status on created work items',
     requiresSecurityReview: false,
     requiresJustification: true,
   },
@@ -140,6 +179,68 @@ export const SCOPES = [
     requiresSecurityReview: false,
     requiresJustification: true,
   },
+  {
+    key: 'ai:generate',
+    label: 'Use AI credits',
+    description: 'Use this project’s AI credits',
+    requiresSecurityReview: true,
+    requiresJustification: true,
+  },
+  {
+    key: 'ads:sync',
+    label: 'Sync ads data',
+    description:
+      'Write campaigns, ad groups, ads, keywords and their daily numbers into the Ads section',
+    requiresSecurityReview: false,
+    requiresJustification: true,
+  },
+  {
+    key: 'ads:manage',
+    label: 'Change ads',
+    description:
+      'Pause, rename, re-budget, re-bid and delete ads items on the ad network, each change approved by a person',
+    requiresSecurityReview: true,
+    requiresJustification: true,
+  },
+  {
+    key: 'keywords:write',
+    label: 'Supply keyword data',
+    description:
+      'Supply keyword volume, difficulty and suggestions that Tappify shows in Keywords, credited to this extension',
+    requiresSecurityReview: false,
+    requiresJustification: true,
+  },
+  {
+    key: 'crashes:write',
+    label: 'Write crash groups',
+    description:
+      'Write the crash groups this extension reads from your crash reporter into your project',
+    requiresSecurityReview: false,
+    requiresJustification: true,
+  },
+  {
+    key: 'notifications:deliver',
+    label: 'Deliver notifications to chat',
+    description:
+      'Post the project notifications owners turn on into the chat channels they connect',
+    requiresSecurityReview: false,
+    requiresJustification: true,
+  },
+  {
+    key: 'purchases:read',
+    label: 'Read purchase products',
+    description: 'Read product identities, names and status for this project',
+    requiresSecurityReview: false,
+    requiresJustification: false,
+  },
+  {
+    key: 'purchases:link',
+    label: 'Link to purchase products',
+    description:
+      'Link this extension’s own resources to products in this project',
+    requiresSecurityReview: false,
+    requiresJustification: true,
+  },
 ] as const;
 
 export type ScopeDefinition = (typeof SCOPES)[number];
@@ -158,6 +259,52 @@ export const SLOTS = [
 /** The anchors on a host page a widget can be declared at. */
 export type SlotId = (typeof SLOTS)[number];
 
+export const ADS_LEVELS = ['campaign', 'ad_group', 'ad', 'keyword'] as const;
+/** The levels of an ad network's structure an extension can declare. */
+export type AdsLevel = (typeof ADS_LEVELS)[number];
+
+export const ADS_CHANGES = [
+  'status',
+  'name',
+  'budget',
+  'bid',
+  'delete',
+] as const;
+/** The changes Tappify can ask an ad network extension to apply. */
+export type AdsChangeKind = (typeof ADS_CHANGES)[number];
+
+export const ADS_SHARED_METRICS = [
+  'impressions',
+  'clicks',
+  'installs',
+  'spend',
+] as const;
+/** The numbers every ad network reports under the same key. */
+export type AdsSharedMetric = (typeof ADS_SHARED_METRICS)[number];
+
+export const ADS_LEVEL_CHANGES: Record<AdsLevel, readonly AdsChangeKind[]> = {
+  campaign: ['status', 'name', 'budget', 'delete'],
+  ad_group: ['status', 'name', 'budget', 'bid', 'delete'],
+  ad: ['status', 'name', 'delete'],
+  keyword: ['status', 'bid', 'delete'],
+};
+
+export const KEYWORD_DATA_OPERATIONS = ['metrics', 'suggestions'] as const;
+/** The keyword data an extension can supply to Keywords. */
+export type KeywordDataOperation = (typeof KEYWORD_DATA_OPERATIONS)[number];
+
+export const KEYWORD_DATA_PLATFORMS = ['ios', 'android'] as const;
+/** The stores an extension can supply keyword data for. */
+export type KeywordDataPlatform = (typeof KEYWORD_DATA_PLATFORMS)[number];
+
+export const CRASHES_OPERATIONS = ['groups', 'details'] as const;
+/** What a crash reporter extension can answer: crash groups, and one group's details. */
+export type CrashesOperation = (typeof CRASHES_OPERATIONS)[number];
+
+export const CHAT_DESTINATION_MODES = ['from_oauth', 'picked'] as const;
+/** Where the owner chooses the channel a chat extension posts to. */
+export type ChatDestinationMode = (typeof CHAT_DESTINATION_MODES)[number];
+
 export const CHARTS = [
   'installs-activity',
   'conversion',
@@ -171,7 +318,7 @@ export const PAGES = [
     label: 'Home',
     route: '/projects/:id/overview',
     slots: ['kpi-row', 'insights', 'sidebar'],
-    charts: ['installs-activity'],
+    charts: ['installs-activity', 'release-cadence'],
     tabs: true,
     banners: true,
   },
@@ -186,10 +333,10 @@ export const PAGES = [
   },
   {
     key: 'deployments',
-    label: 'Deployments',
-    route: '/projects/:id/deployments',
+    label: 'Builds',
+    route: '/projects/:id/builds',
     slots: ['sidebar', 'below-list'],
-    charts: ['release-cadence'],
+    charts: [],
     tabs: true,
     banners: false,
   },
@@ -214,7 +361,8 @@ export const TABLES = [
   { key: 'analytics.keywords', label: 'Keywords' },
   { key: 'analytics.reviews', label: 'Reviews' },
   { key: 'deployments.releases', label: 'Releases' },
-  { key: 'deployments.builds', label: 'Builds' },
+  { key: 'deployments.builds', label: 'TestFlight builds' },
+  { key: 'deployments.runs', label: 'Builds' },
 ] as const;
 
 export type TableDefinition = (typeof TABLES)[number];
@@ -242,6 +390,10 @@ export const KINDS = [
   'prompt',
   'context',
   'work',
+  'ads',
+  'keywordData',
+  'crashes',
+  'chat',
 ] as const;
 export type ContributionKind = (typeof KINDS)[number];
 
@@ -264,6 +416,7 @@ export const CATEGORIES = [
   'warehouse',
   'compliance',
   'additional_stores',
+  'ad_acquisition',
 ] as const;
 export type ExtensionCategory = (typeof CATEGORIES)[number];
 
@@ -273,6 +426,9 @@ export const EVENTS = [
   'keyword.set_changed',
   'screenshots.updated',
   'price.changed',
+  'build.succeeded',
+  'build.failed',
+  'build.uploaded',
   'featuring.started',
   'score.changed',
   'incident.opened',
@@ -293,6 +449,13 @@ export const EVENTS = [
 /** Every event Tappify emits, which a mount or a server can subscribe to. */
 export type HostEventName = (typeof EVENTS)[number];
 
+/** Declaration and payload limits for host-run AI generations. */
+export const GENERATION_LIMITS = {
+  perExtension: 5,
+  inputBytes: 64 * 1024,
+  outputBytes: 32 * 1024,
+} as const;
+
 export const SERVED_SDK_MAJORS: readonly number[] = [2];
 
 /** The `kind` of every read `tap.data.query` accepts, one per scope it needs. */
@@ -303,7 +466,12 @@ export type DataQueryKind =
   | 'listing'
   | 'reviews'
   | 'crashes'
-  | 'revenue';
+  | 'revenue'
+  | 'purchases'
+  | 'metrics'
+  | 'connected-metrics'
+  | 'brand'
+  | 'members';
 
 export const QUERY_SCOPES: Record<DataQueryKind, ScopeKey> = {
   project: 'projects:read',
@@ -313,6 +481,11 @@ export const QUERY_SCOPES: Record<DataQueryKind, ScopeKey> = {
   reviews: 'reviews:read',
   crashes: 'crashes:read',
   revenue: 'revenue:read',
+  purchases: 'purchases:read',
+  metrics: 'metrics:write',
+  'connected-metrics': 'metrics:read',
+  brand: 'brand:read',
+  members: 'members:read',
 };
 
 /**

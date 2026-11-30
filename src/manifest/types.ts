@@ -1,13 +1,21 @@
 import type {
+  AdsChangeKind,
+  AdsLevel,
+  AdsSharedMetric,
+  ChatDestinationMode,
   ContributionKind,
+  CrashesOperation,
   ExtensionCategory,
   HostChart,
   HostEventName,
   HostPage,
   HostTable,
+  KeywordDataOperation,
+  KeywordDataPlatform,
   ScopeKey,
   SlotId,
 } from './constants';
+import type { StandardMetricKey } from './standard-metrics';
 
 export type JsonSchema = Record<string, unknown>;
 
@@ -27,7 +35,7 @@ export interface ProcedureDeclaration {
 }
 
 export interface StorageCollection {
-  scope: 'user' | 'install' | 'organization';
+  scope: 'user' | 'install' | 'organization' | 'project';
   singleton?: boolean;
   schema: JsonSchema;
 }
@@ -100,10 +108,18 @@ export interface CredentialField {
   help?: string;
 }
 
+export type OAuthTokenRequestEncoding = 'form' | 'json';
+
 export interface ConnectorAuth {
   method: 'none' | 'api_key' | 'oauth';
   fields?: CredentialField[];
-  oauth?: { authorizationUrl: string; tokenUrl: string; scopes: string[] };
+  oauth?: {
+    authorizationUrl: string;
+    tokenUrl: string;
+    scopes: string[];
+    /** The token request body encoding. When omitted, uses form encoding. */
+    tokenRequestEncoding?: OAuthTokenRequestEncoding;
+  };
 }
 
 export interface DimensionDeclaration {
@@ -118,6 +134,12 @@ export interface MetricDeclaration {
   kind: 'gauge' | 'counter';
   dimensions?: DimensionDeclaration[];
   backfillDays?: number;
+  /** The standard metric this one reports. Tappify features read standard metrics without knowing which extension supplied them. */
+  standard?: StandardMetricKey;
+  /** Keeps this metric out of other extensions' `connected-metrics` reads. */
+  private?: boolean;
+  /** How many days before the newest stored value Tappify asks for again on each sync, for numbers that settle late. */
+  restateDays?: number;
 }
 
 export interface ConnectorContribution {
@@ -187,6 +209,16 @@ export interface ContextDeclaration {
   cache?: '1m' | '5m' | '1h';
 }
 
+export interface GenerationDeclaration {
+  id: string;
+  /** What this generation produces, shown to reviewers and install owners. */
+  description: string;
+  /** Path to the markdown instructions in the bundle, at most 4,000 words. */
+  instructions: string;
+  input: JsonSchema;
+  output: JsonSchema;
+}
+
 export interface AiContribution {
   tools?: ToolDeclaration[];
   mentions?: MentionDeclaration[];
@@ -195,25 +227,129 @@ export interface AiContribution {
   skills?: SkillDeclaration[];
   prompts?: PromptDeclaration[];
   context?: ContextDeclaration[];
+  generations?: GenerationDeclaration[];
+}
+
+export type WorkDirection =
+  | 'none'
+  | 'to_provider'
+  | 'from_provider'
+  | 'two-way';
+
+export type WorkAuth =
+  | { method: 'oauth'; provider: string; scopes: string[] }
+  | { method: 'api_key'; fields: CredentialField[] };
+
+export interface AdsLevelDeclaration {
+  level: AdsLevel;
+  label: string;
+  changes?: AdsChangeKind[];
+}
+
+export interface AdsSharedMetricDeclaration {
+  key: AdsSharedMetric;
+  definition: string;
+}
+
+export interface AdsExtraMetricDeclaration {
+  key: string;
+  label: string;
+  unit: MetricDeclaration['unit'];
+  definition: string;
+}
+
+export interface AdsPanelDeclaration {
+  id: string;
+  level: 'campaign' | 'ad_group';
+  entry: string;
+}
+
+export interface AdsAcquisition {
+  levels: AdsLevelDeclaration[];
+  metrics: AdsSharedMetricDeclaration[];
+  extraMetrics?: AdsExtraMetricDeclaration[];
+  detailPanels?: AdsPanelDeclaration[];
+  createPanel?: { id: string; entry: string };
+}
+
+export interface AdsContribution {
+  auth: WorkAuth;
+  sync: '15m' | '1h' | '6h' | '24h';
+  backfillDays?: number;
+  acquisition: AdsAcquisition;
+  /** Not available yet. */
+  attribution?: undefined;
+  /** Not available yet. */
+  monetization?: undefined;
+}
+
+export interface KeywordDataContribution {
+  supports: KeywordDataOperation[];
+  platforms: KeywordDataPlatform[];
+}
+
+/** The crash groups, and optionally their details, this extension reads from a crash reporter. */
+export interface CrashesContribution {
+  /** What your server answers: `groups` always, `details` when it can return one group's stack trace. */
+  supports: CrashesOperation[];
+}
+
+/** How owners sign in to the chat tool. Chat extensions sign in with OAuth only. */
+export type ChatAuth = Extract<WorkAuth, { method: 'oauth' }>;
+
+/**
+ * The chat tool this extension posts project notifications to. A work
+ * destination whose `kind` is `'chat'` is different: it sends work items into a
+ * chat tool.
+ */
+export interface ChatContribution {
+  auth: ChatAuth;
+  /** `from_oauth` when the chat tool's own consent screen asks for the channel, `picked` when Tappify lists the options your server answers. */
+  destination: ChatDestinationMode;
 }
 
 export interface WorkContribution {
   kind: 'tracker' | 'docs' | 'chat';
-  container: { label: string; list: string };
   creates: ('issue' | 'page' | 'message')[];
-  fields: {
+  identity: 'install' | 'user';
+  comments:
+    | 'two-way'
+    | 'none'
+    | {
+        direction: WorkDirection;
+        supportsEdits: false;
+        supportsDeletes: false;
+      };
+  status?: {
+    direction: WorkDirection;
+    webhook?: string;
+    map?: Record<'open' | 'in_progress' | 'done', string[]>;
+  };
+  attachments: ('image' | 'link')[];
+  auth: WorkAuth;
+  /** @deprecated resolved dynamically by describe_container */
+  container?: { label: string; list: string };
+  /** @deprecated resolved dynamically by describe_container */
+  fields?: {
     priority?: string[];
     labels?: boolean;
     assignee?: boolean;
     required: string[];
   };
-  attachments: ('image' | 'link')[];
+}
+
+/** @deprecated Migrate to WorkContribution during the SDK v2 compatibility window. */
+export interface LegacyWorkContribution extends Omit<
+  WorkContribution,
+  'auth' | 'container' | 'fields' | 'comments' | 'status'
+> {
+  container: NonNullable<WorkContribution['container']>;
+  fields: NonNullable<WorkContribution['fields']>;
   comments: 'two-way' | 'none';
   status?: {
     webhook: string;
     map: Record<'open' | 'in_progress' | 'done', string[]>;
   };
-  identity: 'user' | 'install';
 }
 
 export interface ExtensionListing {
@@ -248,7 +384,14 @@ export interface ExtensionManifest {
     connector?: ConnectorContribution;
     webhooks?: WebhookContribution[];
     ai?: AiContribution;
-    work?: WorkContribution;
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- Published v2 manifests retain the legacy contract.
+    work?: WorkContribution | LegacyWorkContribution;
+    ads?: AdsContribution;
+    keywordData?: KeywordDataContribution;
+    /** The crash reporter this extension reads crash groups from. Needs the `crashes:write` scope. */
+    crashes?: CrashesContribution;
+    /** The chat tool this extension posts project notifications to. Needs the `notifications:deliver` scope. */
+    chat?: ChatContribution;
   };
   server?: {
     baseUrl: string;
@@ -267,7 +410,8 @@ export type ExposableKind =
   | 'tab'
   | 'widget'
   | 'rowAction'
-  | 'settings';
+  | 'settings'
+  | 'adsPanel';
 
 export interface UiContributionRef {
   kind: ExposableKind;

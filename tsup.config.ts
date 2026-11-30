@@ -14,13 +14,16 @@ export default defineConfig([
     ...shared,
     entry: {
       index: 'src/index.ts',
+      ui: 'src/ui.ts',
       manifest: 'src/manifest.ts',
       host: 'src/host.ts',
       'vite-preview': 'src/vite-preview.tsx',
+      'vite-preview-bootstrap': 'src/vite/preview/bootstrap.ts',
       server: 'src/server.ts',
       'testing/index': 'src/testing/index.ts',
       'testing/vitest': 'src/testing/vitest.ts',
       'testing/jest': 'src/testing/jest.ts',
+      'testing/server': 'src/testing/server.ts',
     },
     splitting: true,
     external: [

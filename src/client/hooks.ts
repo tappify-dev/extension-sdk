@@ -20,6 +20,7 @@ const selectFilters = (tap: Tap): TapFilters => tap.filters;
 const selectTheme = (tap: Tap): Tap['theme'] => tap.theme;
 const selectSize = (tap: Tap): TapSize => tap.ui.size;
 const selectParams = (tap: Tap): Record<string, string> => tap.params;
+const selectSearch = (tap: Tap): Record<string, string> => tap.search;
 const selectContext = (tap: Tap): Record<string, unknown> => tap.context;
 
 /**
@@ -33,12 +34,13 @@ const selectContext = (tap: Tap): Record<string, unknown> => tap.context;
  *
  * @example
  * ```tsx
- * import { TapEmptyState, useTapAuth } from '@tappify/extension-sdk';
+ * import { useTapAuth } from '@tappify/extension-sdk';
+ * import { EmptyState } from '@tappify/extension-sdk/ui';
  *
  * function RevenuePanel() {
  *   const auth = useTapAuth();
  *   if (!auth.can('revenue:read')) {
- *     return <TapEmptyState title="Revenue is not shared with this extension" />;
+ *     return <EmptyState title="Revenue is not shared with this extension" />;
  *   }
  *   return <span>Signed in as {auth.user.id}</span>;
  * }
@@ -136,17 +138,30 @@ export function useTapTheme(): Tap['theme'] {
  *
  * @example
  * ```tsx
- * import { TapTable, useTapSize } from '@tappify/extension-sdk';
+ * import { useTapSize } from '@tappify/extension-sdk';
+ * import {
+ *   Table,
+ *   TableBody,
+ *   TableCell,
+ *   TableHead,
+ *   TableHeader,
+ *   TableRow,
+ * } from '@tappify/extension-sdk/ui';
  *
  * function Keywords({ rows }: { rows: { term: string }[] }) {
  *   const size = useTapSize();
  *   const shown = size === 'slot' ? rows.slice(0, 3) : rows;
  *   return (
- *     <TapTable
- *       columns={[{ key: 'term', label: 'Term' }]}
- *       rows={shown}
- *       rowKey={row => row.term}
- *     />
+ *     <Table>
+ *       <TableHeader>
+ *         <TableRow variant="header"><TableHead>Term</TableHead></TableRow>
+ *       </TableHeader>
+ *       <TableBody>
+ *         {shown.map(row => (
+ *           <TableRow key={row.term}><TableCell>{row.term}</TableCell></TableRow>
+ *         ))}
+ *       </TableBody>
+ *     </Table>
  *   );
  * }
  * ```
@@ -181,6 +196,24 @@ export function useTapParams(): Record<string, string> {
 }
 
 /**
+ * Returns the host URL's query parameters and re-renders when they change.
+ * When a key repeats, its last value wins. An empty value is an empty string.
+ *
+ * @example
+ * ```tsx
+ * import { useTapSearch } from '@tappify/extension-sdk';
+ *
+ * function DeckTemplate() {
+ *   const { template } = useTapSearch();
+ *   return <span>{template ?? 'Choose a template'}</span>;
+ * }
+ * ```
+ */
+export function useTapSearch(): Record<string, string> {
+  return useTapSlice('search', selectSearch);
+}
+
+/**
  * Returns what the surface handed the mount: the payload Expand carried in, or
  * the row behind a row action.
  *
@@ -212,20 +245,21 @@ export function useTapContext(): Record<string, unknown> {
  * The value is `undefined` until something sets it, and setting it re-renders
  * every mount reading the same key, including a sibling widget and the expand
  * panel. The store lives in the browser session: it is not persisted, not shared
- * between teammates or tabs, and never reaches Tappify or your server — use
+ * between teammates or tabs, and never reaches Tappify or your server. Use
  * `useTapStorage` for a value that has to come back tomorrow. Throws
  * `TAP_OUTSIDE_HOST` outside a mount.
  *
  * @example
  * ```tsx
- * import { TapButton, useTapState } from '@tappify/extension-sdk';
+ * import { useTapState } from '@tappify/extension-sdk';
+ * import { Button } from '@tappify/extension-sdk/ui';
  *
  * function StepPicker() {
  *   const [step, setStep] = useTapState<string>('selectedStep');
  *   return (
- *     <TapButton onClick={() => setStep('install')}>
+ *     <Button onClick={() => setStep('install')}>
  *       {step ?? 'Pick a step'}
- *     </TapButton>
+ *     </Button>
  *   );
  * }
  * ```
