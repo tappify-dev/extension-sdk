@@ -1,3 +1,9 @@
+## [2.1.0-beta.13](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.12...v2.1.0-beta.13) (2026-11-30)
+
+### Features
+
+- **ui:** SelectMenu, a dropdown that picks one value ([997f7b8](https://github.com/tappify-dev/extension-sdk/commit/997f7b8ed8ec8a49088315b7686b86f5b44a0ef7))
+
 ## [2.1.0-beta.12](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.11...v2.1.0-beta.12) (2026-11-30)
 
 ### Features
