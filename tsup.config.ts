@@ -24,6 +24,7 @@ export default defineConfig([
       'testing/vitest': 'src/testing/vitest.ts',
       'testing/jest': 'src/testing/jest.ts',
       'testing/server': 'src/testing/server.ts',
+      'testing/vitest-environment': 'src/testing/vitest-environment.ts',
     },
     splitting: true,
     external: [

@@ -145,6 +145,7 @@ describe('public entries', () => {
         'connectedMetricsFixture',
         'createTapMock',
         'createTestClient',
+        'findAccessibilityViolations',
         'fixtureApps',
         'fixtureCrashes',
         'fixtureKeywords',

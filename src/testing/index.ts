@@ -1,3 +1,5 @@
+export { findAccessibilityViolations } from './accessibility';
+export type { AccessibilityViolation } from './accessibility';
 export { validateAdsSyncResponse } from './ads';
 export {
   validateChatConnectResponse,
