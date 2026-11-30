@@ -35,7 +35,7 @@ export interface ProcedureDeclaration {
 }
 
 export interface StorageCollection {
-  scope: 'user' | 'install' | 'organization';
+  scope: 'user' | 'install' | 'organization' | 'project';
   singleton?: boolean;
   schema: JsonSchema;
 }

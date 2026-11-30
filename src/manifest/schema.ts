@@ -277,9 +277,9 @@ const settingsContribution = z
 const storageCollection = z
   .object({
     scope: z
-      .enum(['user', 'install', 'organization'])
+      .enum(['user', 'install', 'organization', 'project'])
       .describe(
-        'Who the documents belong to: one `user`, the whole `install`, or the `organization`.',
+        'Who the documents belong to: one `user`, the whole `install`, the `organization`, or one `project`. On an organization install, `project` keeps a separate set of documents for each project.',
       ),
     singleton: z
       .boolean()
@@ -1290,7 +1290,7 @@ const manifestObject = z
     installScope: z
       .enum(['project', 'organization'])
       .describe(
-        'Whether one install belongs to a single project or to a whole organization. An organization install contributes no pages, tabs, widgets or series, because those render on a project.',
+        'Whether one install belongs to a single project or to a whole organization. An organization install may contribute pages and tabs, which open in whichever project the person is in; it cannot contribute widgets or series.',
       ),
     scopes: z
       .array(scopeEntry)
@@ -1943,14 +1943,14 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
       });
     }
 
-    const forbidden = (['pages', 'tabs', 'widgets', 'series'] as const).filter(
+    const forbidden = (['widgets', 'series'] as const).filter(
       key => (contributes[key]?.length ?? 0) > 0,
     );
     if (forbidden.length > 0) {
       ctx.addIssue({
         code: 'custom',
         path: ['installScope'],
-        message: `Organization-scoped extensions cannot contribute widgets, tabs, pages or series, because those render on a project. Remove ${forbidden.join(', ')}, or set installScope to "project".`,
+        message: `Organization-scoped extensions cannot contribute widgets or series, because those are placed on one project. Remove ${forbidden.join(', ')}, or set installScope to "project".`,
       });
     }
   }

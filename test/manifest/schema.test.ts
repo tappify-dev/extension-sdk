@@ -441,6 +441,21 @@ describe('manifestSchema', () => {
     expect(issues(manifest).join()).toContain('Add the storage:write scope');
   });
 
+  it('accepts project-scoped storage on an organization install', () => {
+    expect(
+      issues({
+        ...base(),
+        installScope: 'organization',
+        scopes: [{ key: 'storage:write' }],
+        contributes: {
+          storage: {
+            notes: { scope: 'project', schema: { type: 'object' } },
+          },
+        },
+      }),
+    ).toEqual([]);
+  });
+
   it('reserves the settings collection name', () => {
     const manifest = base();
     manifest.scopes.push({ key: 'storage:write' });
@@ -578,12 +593,39 @@ describe('manifestSchema', () => {
     expect(issues(manifest)).toEqual([]);
   });
 
-  it('forbids project surfaces on an organization install', () => {
+  it('accepts a page on an organization install', () => {
+    const manifest = base();
+    manifest.installScope = 'organization';
+    manifest.contributes = {
+      pages: [{ id: 'funnel', title: 'Funnel', entry: 'src/pages/funnel.tsx' }],
+    };
+
+    expect(issues(manifest)).toEqual([]);
+  });
+
+  it('accepts a tab on an organization install', () => {
+    const manifest = base();
+    manifest.installScope = 'organization';
+    manifest.contributes = {
+      tabs: [
+        {
+          id: 'funnel',
+          title: 'Funnel',
+          entry: 'src/tabs/funnel.tsx',
+          page: 'analytics',
+        },
+      ],
+    };
+
+    expect(issues(manifest)).toEqual([]);
+  });
+
+  it('forbids widgets on an organization install', () => {
     const manifest = base();
     manifest.installScope = 'organization';
 
     expect(issues(manifest).join()).toContain(
-      'Organization-scoped extensions cannot contribute widgets',
+      'Organization-scoped extensions cannot contribute widgets or series, because those are placed on one project. Remove widgets, or set installScope to "project".',
     );
   });
 
