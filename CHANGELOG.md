@@ -1,3 +1,9 @@
+## [2.1.0-beta.10](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.9...v2.1.0-beta.10) (2026-11-30)
+
+### Features
+
+- **manifest:** export toolOpenIssues so hosts check an open link without the testing entry ([447194d](https://github.com/tappify-dev/extension-sdk/commit/447194d979bcf98485e1323320176bed8afdf38e))
+
 ## [2.1.0-beta.9](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.8...v2.1.0-beta.9) (2026-11-29)
 
 ### Features
