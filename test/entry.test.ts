@@ -78,6 +78,7 @@ describe('public entries', () => {
         'Panel',
         'SchemaForm',
         'Select',
+        'SelectMenu',
         'Skeleton',
         'Stack',
         'Table',

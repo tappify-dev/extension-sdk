@@ -654,6 +654,147 @@
   line-height: 18px;
 }
 
+.tap-select-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.tap-select-menu__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tappify-space-8);
+  width: 100%;
+  min-height: var(--tappify-control-height);
+  padding: var(--tappify-space-8) var(--tappify-space-12);
+  color: var(--tappify-fg-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  background: var(--tappify-bg-paper);
+  border: 1px solid var(--tappify-divider);
+  border-radius: var(--tappify-radius-control);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.tap-select-menu__trigger:hover:not(:disabled) {
+  background: var(--tappify-bg-light-gray);
+}
+
+.tap-select-menu__trigger:focus-visible {
+  outline: 2px solid var(--tappify-deep-green);
+  outline-offset: 2px;
+}
+
+.tap-select-menu__trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.tap-select-menu__trigger[data-placeholder],
+.tap-select-menu__prefix {
+  color: var(--tappify-fg-sub);
+}
+
+.tap-select-menu__prefix {
+  font-weight: 400;
+}
+
+.tap-select-menu__chevron {
+  flex-shrink: 0;
+  color: var(--tappify-fg-sub);
+  transition: transform 100ms ease;
+}
+
+.tap-select-menu__trigger[aria-expanded='true'] .tap-select-menu__chevron {
+  transform: rotate(180deg);
+}
+
+.tap-select-menu__list {
+  position: absolute;
+  top: calc(100% + var(--tappify-space-4));
+  z-index: 20;
+  width: max-content;
+  min-width: max(100%, 200px);
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--tappify-space-8);
+  background: var(--tappify-bg-paper);
+  border: 1px solid var(--tappify-divider);
+  border-radius: var(--tappify-radius-card);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+}
+
+.tap-select-menu__list[data-align='start'] {
+  left: 0;
+}
+
+.tap-select-menu__list[data-align='end'] {
+  right: 0;
+}
+
+.tap-select-menu__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tappify-space-12);
+  padding: var(--tappify-space-8);
+  color: var(--tappify-fg-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  white-space: normal;
+  background: transparent;
+  border: 0;
+  border-radius: var(--tappify-radius-control);
+  cursor: pointer;
+}
+
+.tap-select-menu__option:hover:not(:disabled),
+.tap-select-menu__option:focus-visible {
+  background: var(--tappify-bg-light-gray);
+  outline: none;
+}
+
+.tap-select-menu__option:disabled {
+  color: var(--tappify-fg-disabled);
+  cursor: not-allowed;
+}
+
+.tap-select-menu__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tap-select-menu__option[aria-selected='true'] .tap-select-menu__label {
+  font-weight: 500;
+}
+
+.tap-select-menu__description {
+  color: var(--tappify-fg-sub);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.tap-select-menu__check {
+  flex-shrink: 0;
+  color: var(--tappify-deep-green);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tap-select-menu__trigger,
+  .tap-select-menu__chevron {
+    transition: none;
+  }
+}
+
 @media (max-width: 560px) {
   .tap-ui-dialog-overlay {
     padding: var(--tappify-space-12);

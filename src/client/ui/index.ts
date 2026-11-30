@@ -79,6 +79,8 @@ export type {
   SchemaFieldKind,
   SchemaFormProps,
 } from './schema-form';
+export { SelectMenu } from './select-menu';
+export type { SelectMenuOption, SelectMenuProps } from './select-menu';
 export {
   Table,
   TableBody,
