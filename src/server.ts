@@ -30,7 +30,7 @@ export type { SendEventOptions, WebhookEnvelope } from './server/events';
 export { createTappifyHandler } from './server/handler';
 export type { TappifyFetchHandler } from './server/handler';
 export type * from './server/keywords';
-export type { TappifyStorage } from './server/storage';
+export type { TappifyCollection, TappifyStorage } from './server/storage';
 export { DEFAULT_JWKS_URL, verifyTappifyToken } from './server/token';
 export type * from './server/types';
 export type * from './server/work';

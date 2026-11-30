@@ -27,6 +27,7 @@
     "TapHostEvents",
     "TapKeyword",
     "TapListing",
+    "TapMembersResult",
     "TapMetricsResult",
     "TapPlatform",
     "TapProjectResult",

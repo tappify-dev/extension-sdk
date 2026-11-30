@@ -1,5 +1,4 @@
 import { TapServerError } from '../client/errors';
-import type { TapCollection } from '../client/types';
 import { SERVER_ERROR_CODES } from './codes';
 import { readText, readUnknown } from './wire';
 
@@ -18,7 +17,22 @@ import { readText, readUnknown } from './wire';
  */
 export interface TappifyStorage {
   /** The handle for one id-keyed collection the manifest declares. */
-  collection<T = Record<string, unknown>>(name: string): TapCollection<T>;
+  collection<T = Record<string, unknown>>(name: string): TappifyCollection<T>;
+}
+
+/** One id-keyed collection, as `request.storage.collection(name)` returns it. */
+export interface TappifyCollection<T> {
+  /** Pass the `cursor` a previous page answered with to read the next one. */
+  list(options?: {
+    limit?: number;
+    cursor?: string;
+  }): Promise<{ items: (T & { id: string })[]; cursor?: string }>;
+  /** Resolves to `null` when the collection holds no document under that id. */
+  get(id: string): Promise<T | null>;
+  /** Writes the document under that id, replacing any document already there. */
+  put(id: string, document: T): Promise<void>;
+  /** Resolves whether or not a document was there to remove. */
+  delete(id: string): Promise<void>;
 }
 
 interface StorageTarget {
@@ -78,7 +92,7 @@ function segment(value: string): string {
 
 export function createStorage(target: StorageTarget): TappifyStorage {
   return {
-    collection<T>(name: string): TapCollection<T> {
+    collection<T>(name: string): TappifyCollection<T> {
       const base = segment(name);
 
       return {
