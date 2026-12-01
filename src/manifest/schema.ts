@@ -1195,26 +1195,6 @@ const codeStorageContribution = z
       .describe(
         'The repository events your server posts to Tappify with `sendCodeStorageEvent`. Any event needs the `code:events` scope.',
       ),
-    connect: z
-      .object({
-        method: z
-          .literal('redirect')
-          .describe(
-            'Tappify sends the owner to your server, which runs the provider’s own sign-in or app install and returns the owner to Tappify.',
-          ),
-        installPath: z
-          .string()
-          .regex(
-            /^\/\S*$/,
-            'installPath is a path on your server starting with "/", such as "/connect".',
-          )
-          .max(200)
-          .describe(
-            'The path under `server.baseUrl` where Tappify sends an owner to connect an account.',
-          ),
-      })
-      .strict()
-      .describe('How an owner connects their code storage account.'),
   })
   .strict()
   .superRefine((codeStorage, ctx) => {
@@ -1548,6 +1528,29 @@ const manifestObject = z
           )
           .describe(
             'The Tappify events your server subscribes to. Each is delivered to `POST /tappify/events` as it happens, with the same body every host-to-vendor call carries.',
+          )
+          .optional(),
+        connect: z
+          .object({
+            method: z
+              .literal('redirect')
+              .describe(
+                'Tappify sends the owner to your server, which runs the provider’s own sign-in or app install and returns the owner to Tappify.',
+              ),
+            installPath: z
+              .string()
+              .regex(
+                /^\/\S*$/,
+                'installPath is a path on your server starting with "/", such as "/connect".',
+              )
+              .max(200)
+              .describe(
+                'The path under `server.baseUrl` where Tappify sends an owner to connect an account.',
+              ),
+          })
+          .strict()
+          .describe(
+            'The account an owner connects on your server, for a provider whose credentials your server keeps. Install sends the owner to `installPath` with `?token=`, and the extension is installed only once `POST /tappify/connection` names the connected account.',
           )
           .optional(),
       })
@@ -2000,6 +2003,14 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
         ['scopes'],
         'the extension posts repository events to Tappify.',
       );
+    }
+    if (manifest.server?.baseUrl && !manifest.server.connect) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['server', 'connect'],
+        message:
+          'Code storage needs an account to read. Set server.connect to the path where an owner connects one.',
+      });
     }
   }
 

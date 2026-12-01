@@ -1354,7 +1354,6 @@ function codeStorageContribution(
     host: 'git.example.com',
     supports: [...CODE_STORAGE_REQUIRED_OPERATIONS],
     events: [],
-    connect: { method: 'redirect', installPath: '/connect' },
     ...overrides,
   };
 }
@@ -1362,6 +1361,7 @@ function codeStorageContribution(
 function codeStorageManifest(
   codeStorage: unknown = codeStorageContribution(),
   extraScopes: string[] = [],
+  connect: unknown = { method: 'redirect', installPath: '/connect' },
 ) {
   const { contributes: _contributes, ...manifest } = base();
   return {
@@ -1372,7 +1372,10 @@ function codeStorageManifest(
       justification: 'Read and change the repositories the owner connects.',
     })),
     contributes: { codeStorage },
-    server: { baseUrl: 'https://git.example.com/tappify' },
+    server: {
+      baseUrl: 'https://git.example.com/tappify',
+      ...(connect === null ? {} : { connect }),
+    },
   };
 }
 
@@ -1498,16 +1501,33 @@ describe('codeStorage', () => {
 
   it('rejects a host with a scheme or path and an install path that is not absolute', () => {
     const manifest = codeStorageManifest(
-      codeStorageContribution({
-        host: 'https://github.com/',
-        connect: { method: 'redirect', installPath: 'connect' },
-      }),
+      codeStorageContribution({ host: 'https://github.com/' }),
+      [],
+      { method: 'redirect', installPath: 'connect' },
     );
 
     expect(issues(manifest).join()).toContain('contributes.codeStorage.host');
-    expect(issues(manifest).join()).toContain(
-      'contributes.codeStorage.connect.installPath',
-    );
+    expect(issues(manifest).join()).toContain('server.connect.installPath');
+  });
+
+  it('rejects code storage with no account to connect', () => {
+    expect(
+      issues(codeStorageManifest(codeStorageContribution(), [], null)),
+    ).toEqual([
+      'server.connect: Code storage needs an account to read. Set server.connect to the path where an owner connects one.',
+    ]);
+  });
+
+  it('accepts a connect step on an extension that stores no code', () => {
+    expect(
+      issues({
+        ...base(),
+        server: {
+          baseUrl: 'https://vendor.example.com',
+          connect: { method: 'redirect', installPath: '/connect' },
+        },
+      }),
+    ).toEqual([]);
   });
 });
 

@@ -33,12 +33,6 @@ describe('code storage call types', () => {
     >().toEqualTypeOf<CodeStorageOperation>();
   });
 
-  it('answers the connected installation without being sent one', () => {
-    expectTypeOf<
-      CodeStorageOperationMap['installation']['output']
-    >().toEqualTypeOf<{ installation: { externalId: string } | null }>();
-  });
-
   it('carries the installation on every other input and the repository on repository calls', () => {
     expectTypeOf<
       CodeStorageOperationMap['account']['input']['installation']

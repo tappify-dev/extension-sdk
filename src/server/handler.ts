@@ -213,6 +213,9 @@ function resolveRoute(
   if (head === 'metrics' && method === 'POST') {
     return route(options.metrics, bodyInput);
   }
+  if (head === 'connection' && method === 'POST') {
+    return route(options.connection, undefined);
+  }
   if (head === 'tools' && method === 'POST' && name !== undefined) {
     return route(handlerFor(options.tools, name), bodyInput);
   }

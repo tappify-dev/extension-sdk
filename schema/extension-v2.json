@@ -1884,12 +1884,11 @@
             },
             "supports": {
               "minItems": 1,
-              "maxItems": 42,
+              "maxItems": 41,
               "type": "array",
               "items": {
                 "type": "string",
                 "enum": [
-                  "installation",
                   "account",
                   "repositoryCount",
                   "listRepositories",
@@ -1949,28 +1948,9 @@
                 ]
               },
               "description": "The repository events your server posts to Tappify with `sendCodeStorageEvent`. Any event needs the `code:events` scope."
-            },
-            "connect": {
-              "type": "object",
-              "properties": {
-                "method": {
-                  "type": "string",
-                  "const": "redirect",
-                  "description": "Tappify sends the owner to your server, which runs the provider’s own sign-in or app install and returns the owner to Tappify."
-                },
-                "installPath": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "pattern": "^\\/\\S*$",
-                  "description": "The path under `server.baseUrl` where Tappify sends an owner to connect an account."
-                }
-              },
-              "required": ["method", "installPath"],
-              "additionalProperties": false,
-              "description": "How an owner connects their code storage account."
             }
           },
-          "required": ["host", "supports", "events", "connect"],
+          "required": ["host", "supports", "events"],
           "additionalProperties": false,
           "description": "The code storage provider this extension connects: where repositories live, which operations your server answers and which repository events it posts. Needs the `code:read` scope, `code:write` for writes and `code:events` for events."
         }
@@ -2066,6 +2046,25 @@
             ]
           },
           "description": "The Tappify events your server subscribes to. Each is delivered to `POST /tappify/events` as it happens, with the same body every host-to-vendor call carries."
+        },
+        "connect": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "type": "string",
+              "const": "redirect",
+              "description": "Tappify sends the owner to your server, which runs the provider’s own sign-in or app install and returns the owner to Tappify."
+            },
+            "installPath": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^\\/\\S*$",
+              "description": "The path under `server.baseUrl` where Tappify sends an owner to connect an account."
+            }
+          },
+          "required": ["method", "installPath"],
+          "additionalProperties": false,
+          "description": "The account an owner connects on your server, for a provider whose credentials your server keeps. Install sends the owner to `installPath` with `?token=`, and the extension is installed only once `POST /tappify/connection` names the connected account."
         }
       },
       "required": ["baseUrl"],

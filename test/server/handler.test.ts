@@ -300,6 +300,17 @@ describe('createTappifyHandler', () => {
     expect(received).toEqual([...CODE_STORAGE_OPERATIONS]);
   });
 
+  it('answers the connected account from the connection handler', async () => {
+    const connection = { externalId: 'inst-1', name: 'acme' };
+    const response = await call(
+      { connection: () => ({ connection }) },
+      '/tappify/connection',
+      { method: 'POST', body: body() },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ connection });
+  });
+
   it('answers a code storage operation without a handler with TAP_HANDLER_MISSING', async () => {
     const response = await call(
       { codeStorage: { exists: () => ({ exists: true }) } },

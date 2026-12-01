@@ -306,8 +306,14 @@ export interface CodeStorageContribution {
   supports: CodeStorageOperation[];
   /** The repository events your server posts to Tappify. */
   events: CodeStorageEventKind[];
-  /** Where Tappify sends an owner to connect an account, as a path under `server.baseUrl`. */
-  connect: { method: 'redirect'; installPath: string };
+}
+
+/** How an owner connects an account on your own server; the extension is installed only once they have. */
+export interface ServerConnect {
+  /** Tappify sends the owner to your server, which runs the provider's sign-in or app install and returns the owner. */
+  method: 'redirect';
+  /** Where the owner is sent, as a path under `server.baseUrl`. */
+  installPath: string;
 }
 
 /** How owners sign in to the chat tool. Chat extensions sign in with OAuth only. */
@@ -416,6 +422,8 @@ export interface ExtensionManifest {
     sandboxBaseUrl?: string;
     procedures?: Record<string, ProcedureDeclaration>;
     events?: HostEventName[];
+    /** The account an owner connects on your server before the extension is installed. */
+    connect?: ServerConnect;
   };
   telemetry?: string[];
   listing?: ExtensionListing;

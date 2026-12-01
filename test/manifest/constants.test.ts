@@ -142,10 +142,9 @@ describe('registry mirror', () => {
   });
 
   it('names the code storage operations, events and scopes', () => {
-    expect(CODE_STORAGE_OPERATIONS).toHaveLength(42);
-    expect(new Set(CODE_STORAGE_OPERATIONS).size).toBe(42);
+    expect(CODE_STORAGE_OPERATIONS).toHaveLength(41);
+    expect(new Set(CODE_STORAGE_OPERATIONS).size).toBe(41);
     expect(CODE_STORAGE_REQUIRED_OPERATIONS).toEqual([
-      'installation',
       'account',
       'repositoryCount',
       'listRepositories',

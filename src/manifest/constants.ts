@@ -326,7 +326,6 @@ export const CRASHES_OPERATIONS = ['groups', 'details'] as const;
 export type CrashesOperation = (typeof CRASHES_OPERATIONS)[number];
 
 export const CODE_STORAGE_OPERATIONS = [
-  'installation',
   'account',
   'repositoryCount',
   'listRepositories',
@@ -375,7 +374,6 @@ export type CodeStorageOperation = (typeof CODE_STORAGE_OPERATIONS)[number];
 /** The operations every code storage extension answers: what builds need. */
 export const CODE_STORAGE_REQUIRED_OPERATIONS: readonly CodeStorageOperation[] =
   [
-    'installation',
     'account',
     'repositoryCount',
     'listRepositories',

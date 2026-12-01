@@ -1,6 +1,6 @@
 /** The provider installation, group or workspace a call is for, as the install stores it. */
 export interface CodeStorageInstallation {
-  /** The id your extension gave Tappify when the owner connected, such as a GitHub installation id. */
+  /** The `externalId` your `connection` handler answered for the install, such as a GitHub installation id. */
   externalId: string;
 }
 
@@ -181,16 +181,6 @@ type Repository<T = object> = CodeStorageRepositoryInput & T;
  * token. Every other answer carries none.
  */
 export interface CodeStorageOperationMap {
-  /**
-   * The provider installation this install is connected to, or `null` until an
-   * owner connects one. Answer it from what your connect flow stored for the
-   * install in the token: Tappify learns the id here and sends it back as
-   * `installation` on every other call.
-   */
-  installation: {
-    input: object;
-    output: { installation: CodeStorageInstallation | null };
-  };
   /** The connected account, or `null` when the connection is gone. */
   account: { input: Account; output: { account: CodeStorageAccount | null } };
   /** How many repositories the connection can reach. */

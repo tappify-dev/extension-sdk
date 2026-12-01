@@ -134,7 +134,6 @@ describe('schema/extension-v2.json', () => {
       'host',
       'supports',
       'events',
-      'connect',
     ]);
     expect(
       readPath(codeStorage, ['properties', 'supports', 'items', 'enum']),

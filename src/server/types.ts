@@ -16,6 +16,7 @@ import type {
 import type { AdsOperationMap } from './ads';
 import type { ChatOperationMap } from './chat';
 import type { CodeStorageOperationMap } from './code-storage';
+import type { TappifyConnectionResult } from './connection';
 import type { CrashesOperationMap } from './crashes';
 import type {
   KeywordMetricsInput,
@@ -237,6 +238,11 @@ export interface TappifyHandlerOptions {
   fetch?: typeof fetch;
   /** Answers `GET /tappify/health`. Left out, the route answers `{ ok: true }`. */
   health?: () => TappifyHealth | Promise<TappifyHealth>;
+  /**
+   * Answers `POST /tappify/connection` for an extension that declares
+   * `server.connect`: the account the install in the token is connected to.
+   */
+  connection?: TappifyRouteHandler<undefined, TappifyConnectionResult>;
   /** Answers `POST /tappify/metrics` for a connector contribution. */
   metrics?: TappifyRouteHandler<MetricsInput, MetricsResponse>;
   /**
