@@ -8,6 +8,7 @@ import {
 import { TapError } from '../client/errors';
 import type { TapFilters } from '../client/types';
 import type { CodeStorageOperationMap } from '../server/code-storage';
+import type { TappifyConnectionResult } from '../server/connection';
 import { createTappifyHandler } from '../server/handler';
 import type {
   ContextBlock,
@@ -144,6 +145,8 @@ export interface TestClientDefaults {
 export interface TestClient {
   /** Calls the health route, which carries no token. */
   health(): Promise<TappifyHealth>;
+  /** Asks which account the install is connected to, for a server that declares `server.connect`. */
+  connection(): Promise<TappifyConnectionResult>;
   /** Calls the connector's metrics route. */
   metrics(input: MetricsInput): Promise<MetricsResponse>;
   /** Calls one tool by id and returns the card it answered with. */
@@ -304,6 +307,12 @@ export function createTestClient(
 
   return {
     health: async () => (await call('GET', HEALTH_PATH)) as TappifyHealth,
+    connection: async () =>
+      (await call(
+        'POST',
+        '/tappify/connection',
+        envelope(undefined),
+      )) as TappifyConnectionResult,
     metrics: async input =>
       (await call(
         'POST',

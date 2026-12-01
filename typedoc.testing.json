@@ -45,6 +45,7 @@
     "TapSize",
     "TapToastTone",
     "TappifyClaims",
+    "TappifyConnectionResult",
     "TappifyFetchHandler",
     "TappifyHandlerOptions",
     "TappifyHealth",

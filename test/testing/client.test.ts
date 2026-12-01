@@ -129,6 +129,7 @@ describe('createTestClient', () => {
   const options: TappifyHandlerOptions = {
     extensionId: 'starter',
     health: () => ({ ok: true }),
+    connection: () => ({ connection: { externalId: '42', name: 'acme' } }),
     procedures: {
       getSummary: (request: { input: unknown }) => ({ echoed: request.input }),
       failing: () => {
@@ -162,6 +163,9 @@ describe('createTestClient', () => {
     const client = createTestClient(options);
 
     expect(await client.health()).toEqual({ ok: true });
+    expect(await client.connection()).toEqual({
+      connection: { externalId: '42', name: 'acme' },
+    });
     expect(await client.procedure('getSummary', { days: 7 })).toEqual({
       echoed: { days: 7 },
     });
