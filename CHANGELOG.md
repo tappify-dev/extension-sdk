@@ -1,3 +1,9 @@
+## [2.1.0-beta.21](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.20...v2.1.0-beta.21) (2026-12-01)
+
+### Features
+
+- **testing:** ask a test server which account is connected ([5fdec62](https://github.com/tappify-dev/extension-sdk/commit/5fdec6214be501be2a6c27cfabc74ddddcc47ef4))
+
 ## [2.1.0-beta.20](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.19...v2.1.0-beta.20) (2026-12-01)
 
 ### Features
