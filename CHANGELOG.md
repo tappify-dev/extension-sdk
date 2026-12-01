@@ -1,3 +1,9 @@
+## [2.1.0-beta.20](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.19...v2.1.0-beta.20) (2026-12-01)
+
+### Features
+
+- **server:** connect an account before install for any extension ([df4598a](https://github.com/tappify-dev/extension-sdk/commit/df4598a34f734241cc8813c983985c209395ec99))
+
 ## [2.1.0-beta.19](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.18...v2.1.0-beta.19) (2026-12-01)
 
 ### Features
