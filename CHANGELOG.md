@@ -1,3 +1,9 @@
+## [2.1.0-beta.19](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.18...v2.1.0-beta.19) (2026-12-01)
+
+### Features
+
+- **server:** code storage contribution, operations and events ([766d7f8](https://github.com/tappify-dev/extension-sdk/commit/766d7f8592ee094d3dd349e987526abd88d27ac1))
+
 ## [2.1.0-beta.18](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.17...v2.1.0-beta.18) (2026-11-30)
 
 ### Features
