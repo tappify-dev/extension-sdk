@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CHAT_DESTINATION_MODES,
+  CODE_STORAGE_EVENT_KINDS,
+  CODE_STORAGE_OPERATIONS,
   CRASHES_OPERATIONS,
   EVENTS,
   KEYWORD_DATA_OPERATIONS,
@@ -118,6 +120,28 @@ describe('schema/extension-v2.json', () => {
     expect(readPath(crashes, ['properties', 'supports', 'maxItems'])).toBe(
       CRASHES_OPERATIONS.length,
     );
+  });
+
+  it('publishes the code storage block an editor validates', () => {
+    const codeStorage = readPath(published, [
+      'properties',
+      'contributes',
+      'properties',
+      'codeStorage',
+    ]);
+
+    expect(readPath(codeStorage, ['required'])).toEqual([
+      'host',
+      'supports',
+      'events',
+      'connect',
+    ]);
+    expect(
+      readPath(codeStorage, ['properties', 'supports', 'items', 'enum']),
+    ).toEqual(CODE_STORAGE_OPERATIONS);
+    expect(
+      readPath(codeStorage, ['properties', 'events', 'items', 'enum']),
+    ).toEqual(CODE_STORAGE_EVENT_KINDS);
   });
 
   it('publishes the chat block an editor validates', () => {

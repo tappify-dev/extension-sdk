@@ -7,6 +7,7 @@ import {
 } from 'jose';
 import { TapError } from '../client/errors';
 import type { TapFilters } from '../client/types';
+import type { CodeStorageOperationMap } from '../server/code-storage';
 import { createTappifyHandler } from '../server/handler';
 import type {
   ContextBlock,
@@ -164,6 +165,11 @@ export interface TestClient {
   ): Promise<WorkServerOperationMap[O]['output']>;
   /** @deprecated Call set_status or describe_container using the current work protocol. */
   work(operation: 'status' | 'resolve', input: unknown): Promise<unknown>;
+  /** Calls one code storage operation. */
+  codeStorage<O extends keyof CodeStorageOperationMap>(
+    operation: O,
+    input: CodeStorageOperationMap[O]['input'],
+  ): Promise<CodeStorageOperationMap[O]['output']>;
   /**
    * Sends any method and path and returns the `Response`, for a test that asserts
    * on a status rather than a body.
@@ -330,6 +336,12 @@ export function createTestClient(
         `/tappify/work/${operation}`,
         envelope(input),
       )) as TestClient['work'],
+    codeStorage: (async (operation: string, input: unknown) =>
+      call(
+        'POST',
+        `/tappify/code-storage/${operation}`,
+        envelope(input),
+      )) as TestClient['codeStorage'],
     raw: (method, path, body) =>
       send(method, path, body === undefined ? undefined : JSON.stringify(body)),
   };

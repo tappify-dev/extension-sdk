@@ -8,6 +8,10 @@ import {
   CATEGORIES,
   CHARTS,
   CHAT_DESTINATION_MODES,
+  CODE_STORAGE_EVENT_KINDS,
+  CODE_STORAGE_OPERATIONS,
+  CODE_STORAGE_REQUIRED_OPERATIONS,
+  CODE_STORAGE_WRITE_OPERATIONS,
   CRASHES_OPERATIONS,
   EVENTS,
   KEYWORD_DATA_OPERATIONS,
@@ -61,6 +65,9 @@ describe('registry mirror', () => {
       'notifications:deliver',
       'purchases:read',
       'purchases:link',
+      'code:read',
+      'code:write',
+      'code:events',
     ]);
   });
 
@@ -134,6 +141,88 @@ describe('registry mirror', () => {
     });
   });
 
+  it('names the code storage operations, events and scopes', () => {
+    expect(CODE_STORAGE_OPERATIONS).toHaveLength(42);
+    expect(new Set(CODE_STORAGE_OPERATIONS).size).toBe(42);
+    expect(CODE_STORAGE_REQUIRED_OPERATIONS).toEqual([
+      'installation',
+      'account',
+      'repositoryCount',
+      'listRepositories',
+      'findRepository',
+      'exists',
+      'repositorySettings',
+      'defaultBranch',
+      'searchBranches',
+      'branchExists',
+      'branchTip',
+      'listTags',
+      'resolveCommit',
+      'resolveBranchHead',
+      'listDirectories',
+      'contents',
+      'fileText',
+      'readFile',
+      'listTree',
+      'listCommits',
+      'commitOf',
+      'compareCommits',
+      'checksOf',
+      'cloneAccess',
+    ]);
+    expect(CODE_STORAGE_WRITE_OPERATIONS).toEqual([
+      'createCommit',
+      'createRef',
+      'setRef',
+      'deleteRef',
+      'openPullRequest',
+      'closePullRequest',
+      'mergePullRequest',
+      'requestReviewers',
+      'addLabels',
+      'upsertCheck',
+      'createRepository',
+      'pushCredential',
+    ]);
+    for (const operation of [
+      ...CODE_STORAGE_REQUIRED_OPERATIONS,
+      ...CODE_STORAGE_WRITE_OPERATIONS,
+    ]) {
+      expect(CODE_STORAGE_OPERATIONS).toContain(operation);
+    }
+    expect(CODE_STORAGE_EVENT_KINDS).toEqual([
+      'push',
+      'pull_request',
+      'checks_changed',
+      'repository_access_changed',
+      'installation_removed',
+    ]);
+    expect(findScope('code:read')).toEqual({
+      key: 'code:read',
+      label: 'Read repositories',
+      description:
+        'Read the repositories, branches, files, commits and pull requests of the code storage account an owner connects',
+      requiresSecurityReview: false,
+      requiresJustification: true,
+    });
+    expect(findScope('code:write')).toEqual({
+      key: 'code:write',
+      label: 'Change repositories',
+      description:
+        'Create branches, commits, pull requests, checks and repositories in the code storage account an owner connects',
+      requiresSecurityReview: true,
+      requiresJustification: true,
+    });
+    expect(findScope('code:events')).toEqual({
+      key: 'code:events',
+      label: 'Report repository events',
+      description:
+        'Tell Tappify about pushes, pull requests, checks and access changes in the connected account',
+      requiresSecurityReview: false,
+      requiresJustification: true,
+    });
+  });
+
   it('names the keyword data operations and platforms', () => {
     expect(KEYWORD_DATA_OPERATIONS).toEqual(['metrics', 'suggestions']);
     expect(KEYWORD_DATA_PLATFORMS).toEqual(['ios', 'android']);
@@ -164,7 +253,7 @@ describe('registry mirror', () => {
     });
   });
 
-  it('marks exactly the six scopes that need security review', () => {
+  it('marks exactly the seven scopes that need security review', () => {
     expect(
       SCOPES.filter(scope => scope.requiresSecurityReview).map(
         scope => scope.key,
@@ -176,6 +265,7 @@ describe('registry mirror', () => {
       'messaging:send',
       'ai:generate',
       'ads:manage',
+      'code:write',
     ]);
   });
 
@@ -204,6 +294,9 @@ describe('registry mirror', () => {
       'crashes:write',
       'notifications:deliver',
       'purchases:link',
+      'code:read',
+      'code:write',
+      'code:events',
     ]);
   });
 
@@ -270,6 +363,7 @@ describe('registry mirror', () => {
       'keywordData',
       'crashes',
       'chat',
+      'codeStorage',
     ]);
     expect(CATEGORIES).toEqual([
       'market_data',

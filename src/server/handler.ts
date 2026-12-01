@@ -1,6 +1,7 @@
 import { TapError, TapServerError } from '../client/errors';
 import type { TapCredentialValues, TapDateRange } from '../client/types';
 import {
+  CODE_STORAGE_OPERATIONS,
   CRASHES_OPERATIONS,
   EVENTS,
   KEYWORD_DATA_OPERATIONS,
@@ -269,6 +270,15 @@ function resolveRoute(
       bodyInput,
     );
   }
+  if (head === 'code-storage' && method === 'POST' && name !== undefined) {
+    const operation = CODE_STORAGE_OPERATIONS.find(
+      candidate => candidate === name,
+    );
+    return route(
+      operation === undefined ? undefined : options.codeStorage?.[operation],
+      bodyInput,
+    );
+  }
   if (head === 'chat' && method === 'POST' && name !== undefined) {
     const operation = CHAT_OPERATIONS.find(candidate => candidate === name);
     return route(
@@ -441,7 +451,12 @@ export function createTappifyHandler(
         : json(result);
     } catch (error) {
       if (TapServerError.is(error)) {
-        return wireError(error.code, error.message, error.status ?? 400);
+        return wireError(
+          error.code,
+          error.message,
+          error.status ?? 400,
+          error.retryAfterSeconds,
+        );
       }
       if (TapError.is(error)) {
         const tokenFailure = TOKEN_FAILURES.find(

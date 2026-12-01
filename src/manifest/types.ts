@@ -3,6 +3,8 @@ import type {
   AdsLevel,
   AdsSharedMetric,
   ChatDestinationMode,
+  CodeStorageEventKind,
+  CodeStorageOperation,
   ContributionKind,
   CrashesOperation,
   ExtensionCategory,
@@ -296,6 +298,18 @@ export interface CrashesContribution {
   supports: CrashesOperation[];
 }
 
+/** The code storage provider this extension connects, and what its server answers. */
+export interface CodeStorageContribution {
+  /** The web host repositories live on, such as `github.com`. */
+  host: string;
+  /** What your server answers: every required operation, and the optional ones it can. */
+  supports: CodeStorageOperation[];
+  /** The repository events your server posts to Tappify. */
+  events: CodeStorageEventKind[];
+  /** Where Tappify sends an owner to connect an account, as a path under `server.baseUrl`. */
+  connect: { method: 'redirect'; installPath: string };
+}
+
 /** How owners sign in to the chat tool. Chat extensions sign in with OAuth only. */
 export type ChatAuth = Extract<WorkAuth, { method: 'oauth' }>;
 
@@ -394,6 +408,8 @@ export interface ExtensionManifest {
     crashes?: CrashesContribution;
     /** The chat tool this extension posts project notifications to. Needs the `notifications:deliver` scope. */
     chat?: ChatContribution;
+    /** The code storage provider this extension connects. Needs the `code:read` scope. */
+    codeStorage?: CodeStorageContribution;
   };
   server?: {
     baseUrl: string;

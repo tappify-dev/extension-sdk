@@ -15,6 +15,7 @@ import type {
 } from '../client/types';
 import type { AdsOperationMap } from './ads';
 import type { ChatOperationMap } from './chat';
+import type { CodeStorageOperationMap } from './code-storage';
 import type { CrashesOperationMap } from './crashes';
 import type {
   KeywordMetricsInput,
@@ -299,6 +300,16 @@ export interface TappifyHandlerOptions {
     [O in keyof CrashesOperationMap]?: TappifyRouteHandler<
       CrashesOperationMap[O]['input'],
       CrashesOperationMap[O]['output']
+    >;
+  };
+  /**
+   * One handler per code storage operation, answering
+   * `POST /tappify/code-storage/<operation>`.
+   */
+  codeStorage?: {
+    [O in keyof CodeStorageOperationMap]?: TappifyRouteHandler<
+      CodeStorageOperationMap[O]['input'],
+      CodeStorageOperationMap[O]['output']
     >;
   };
   /** One handler per chat operation, answering `POST /tappify/chat/<operation>`. */

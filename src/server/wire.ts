@@ -14,8 +14,21 @@ export function wireError(
   code: string,
   message: string,
   status: number,
+  retryAfterSeconds?: number,
 ): Response {
-  return json({ error: { code, message } }, status);
+  if (retryAfterSeconds === undefined) {
+    return json({ error: { code, message } }, status);
+  }
+  return new Response(
+    JSON.stringify({ error: { code, message, retryAfterSeconds } }),
+    {
+      status,
+      headers: {
+        'content-type': 'application/json',
+        'retry-after': String(Math.ceil(retryAfterSeconds)),
+      },
+    },
+  );
 }
 
 export function failure(

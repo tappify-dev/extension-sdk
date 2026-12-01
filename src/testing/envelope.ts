@@ -66,11 +66,13 @@ export async function readEnvelopeResponse(
   }
 
   const error = readRecord(body.value, 'error');
+  const retryAfterSeconds = error.retryAfterSeconds;
 
   throw new TapServerError(
     readText(error, 'code') ?? SERVER_ERROR_CODES.INTERNAL_ERROR,
     readText(error, 'message') ??
       `The extension server answered ${status} for ${call} without a JSON error body.`,
     response.status,
+    typeof retryAfterSeconds === 'number' ? { retryAfterSeconds } : {},
   );
 }

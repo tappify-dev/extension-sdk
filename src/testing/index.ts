@@ -9,6 +9,7 @@ export {
 } from './chat';
 export { createTestClient, signTestToken, testJwks } from './client';
 export type { TestClient, TestClientDefaults } from './client';
+export { signedCodeStorageEventRequest } from './code-storage';
 export { validateCrashDetails, validateCrashGroupsResult } from './crashes';
 export { installHostTheme } from './environment';
 export {

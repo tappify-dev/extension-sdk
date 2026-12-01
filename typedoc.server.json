@@ -8,7 +8,9 @@
     "notDocumented": true
   },
   "intentionallyNotExported": [
+    "Account",
     "HostEventName",
+    "Repository",
     "TapActionMap",
     "TapCredentials",
     "TapDateRange",
@@ -17,6 +19,7 @@
     "TapSettings",
     "TapToolMap",
     "TapWebhookMap",
-    "WorkContribution"
+    "WorkContribution",
+    "codeStorageEventSchema"
   ]
 }

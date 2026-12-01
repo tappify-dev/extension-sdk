@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 import { connectorVendorAuth, workManifestWarnings } from '../../src/manifest';
+import { CODE_STORAGE_REQUIRED_OPERATIONS } from '../../src/manifest/constants';
 import {
   AI_INPUT_SCHEMA_MAX_BYTES,
   AI_SCHEMA_TEXT_MAX,
@@ -12,6 +13,7 @@ import {
 import type {
   AdsContribution,
   ChatContribution,
+  CodeStorageContribution,
   ConnectorAuth,
   CrashesContribution,
   ExtensionManifest,
@@ -1320,7 +1322,7 @@ describe('crashes', () => {
     const { server: _server, ...manifest } = crashesManifest();
 
     expect(issues(manifest)).toContain(
-      'server.baseUrl: Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, chat tools, work destinations, ad networks and procedures all call your server.',
+      'server.baseUrl: Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, code storage, chat tools, work destinations, ad networks and procedures all call your server.',
     );
   });
 
@@ -1342,6 +1344,170 @@ describe('crashes', () => {
     expect(issues(manifest)).toEqual([
       'contributes.crashes.supports.1: supports lists groups twice. Declare each operation once.',
     ]);
+  });
+});
+
+function codeStorageContribution(
+  overrides: Partial<CodeStorageContribution> = {},
+): CodeStorageContribution {
+  return {
+    host: 'git.example.com',
+    supports: [...CODE_STORAGE_REQUIRED_OPERATIONS],
+    events: [],
+    connect: { method: 'redirect', installPath: '/connect' },
+    ...overrides,
+  };
+}
+
+function codeStorageManifest(
+  codeStorage: unknown = codeStorageContribution(),
+  extraScopes: string[] = [],
+) {
+  const { contributes: _contributes, ...manifest } = base();
+  return {
+    ...manifest,
+    installScope: 'organization',
+    scopes: ['code:read', ...extraScopes].map(key => ({
+      key,
+      justification: 'Read and change the repositories the owner connects.',
+    })),
+    contributes: { codeStorage },
+    server: { baseUrl: 'https://git.example.com/tappify' },
+  };
+}
+
+describe('codeStorage', () => {
+  it('accepts a read-only code storage contribution', () => {
+    expect(issues(codeStorageManifest())).toEqual([]);
+  });
+
+  it('accepts writes and events with their scopes', () => {
+    const codeStorage = codeStorageContribution({
+      supports: [
+        ...CODE_STORAGE_REQUIRED_OPERATIONS,
+        'createCommit',
+        'openPullRequest',
+        'upsertCheck',
+      ],
+      events: ['push', 'pull_request', 'checks_changed'],
+    });
+
+    expect(
+      issues(codeStorageManifest(codeStorage, ['code:write', 'code:events'])),
+    ).toEqual([]);
+  });
+
+  it('types the code storage contribution', () => {
+    const codeStorage = codeStorageContribution();
+    const manifest: ExtensionManifest = {
+      ...base(),
+      contributes: { codeStorage },
+    };
+
+    expect(manifest.contributes.codeStorage).toEqual(codeStorage);
+  });
+
+  it('rejects a duplicate operation', () => {
+    const manifest = codeStorageManifest(
+      codeStorageContribution({
+        supports: [...CODE_STORAGE_REQUIRED_OPERATIONS, 'account'],
+      }),
+    );
+
+    expect(issues(manifest)).toEqual([
+      `contributes.codeStorage.supports.${String(CODE_STORAGE_REQUIRED_OPERATIONS.length)}: supports lists account twice. Declare each operation once.`,
+    ]);
+  });
+
+  it('rejects a write without the code:write scope', () => {
+    const manifest = codeStorageManifest(
+      codeStorageContribution({
+        supports: [...CODE_STORAGE_REQUIRED_OPERATIONS, 'createRef'],
+      }),
+    );
+
+    expect(issues(manifest)).toEqual([
+      'scopes: Add the code:write scope: supports lists operations that change repositories.',
+    ]);
+  });
+
+  it('rejects events without the code:events scope', () => {
+    const manifest = codeStorageManifest(
+      codeStorageContribution({ events: ['push'] }),
+    );
+
+    expect(issues(manifest)).toEqual([
+      'scopes: Add the code:events scope: the extension posts repository events to Tappify.',
+    ]);
+  });
+
+  it('rejects code storage without the code:read scope', () => {
+    const manifest = {
+      ...codeStorageManifest(),
+      scopes: [{ key: 'projects:read' }],
+    };
+
+    expect(issues(manifest)).toEqual([
+      'scopes: Add the code:read scope: the extension answers repository reads for Tappify.',
+    ]);
+  });
+
+  it('rejects code storage without server.baseUrl', () => {
+    const { server: _server, ...manifest } = codeStorageManifest();
+
+    expect(issues(manifest)).toEqual([
+      'server.baseUrl: Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, code storage, chat tools, work destinations, ad networks and procedures all call your server.',
+    ]);
+  });
+
+  it('rejects supports without a required operation, naming it', () => {
+    const manifest = codeStorageManifest(
+      codeStorageContribution({
+        supports: CODE_STORAGE_REQUIRED_OPERATIONS.filter(
+          operation => operation !== 'readFile' && operation !== 'cloneAccess',
+        ),
+      }),
+    );
+
+    expect(issues(manifest)).toEqual([
+      'contributes.codeStorage.supports: Code storage answers every required operation. Add "readFile", "cloneAccess" to supports.',
+    ]);
+  });
+
+  it('rejects an unknown operation', () => {
+    const manifest = codeStorageManifest({
+      ...codeStorageContribution(),
+      supports: [...CODE_STORAGE_REQUIRED_OPERATIONS, 'forcePush'],
+    });
+
+    expect(issues(manifest).join()).toContain(
+      `contributes.codeStorage.supports.${String(CODE_STORAGE_REQUIRED_OPERATIONS.length)}`,
+    );
+  });
+
+  it('rejects a duplicate event', () => {
+    const manifest = codeStorageManifest(
+      codeStorageContribution({ events: ['push', 'push'] }),
+      ['code:events'],
+    );
+
+    expect(issues(manifest)).toEqual([
+      'contributes.codeStorage.events.1: events lists push twice. Declare each event once.',
+    ]);
+  });
+
+  it('rejects a host with a scheme or path and an install path that is not absolute', () => {
+    const manifest = codeStorageManifest(
+      codeStorageContribution({
+        host: 'https://github.com/',
+        connect: { method: 'redirect', installPath: 'connect' },
+      }),
+    );
+
+    expect(issues(manifest).join()).toContain('contributes.codeStorage.host');
+    expect(issues(manifest).join()).toContain(
+      'contributes.codeStorage.connect.installPath',
+    );
   });
 });
 
@@ -1415,7 +1581,7 @@ describe('chat', () => {
     const { server: _server, ...manifest } = chatManifest();
 
     expect(issues(manifest)).toContain(
-      'server.baseUrl: Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, chat tools, work destinations, ad networks and procedures all call your server.',
+      'server.baseUrl: Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, code storage, chat tools, work destinations, ad networks and procedures all call your server.',
     );
   });
 
@@ -1706,7 +1872,7 @@ describe('manifest generations', () => {
         },
       }),
     ).toEqual([
-      'server.baseUrl: Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, chat tools, work destinations, ad networks and procedures all call your server.',
+      'server.baseUrl: Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, code storage, chat tools, work destinations, ad networks and procedures all call your server.',
     ]);
   });
 });

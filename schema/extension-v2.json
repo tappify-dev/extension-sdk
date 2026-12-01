@@ -65,24 +65,17 @@
     },
     "visibility": {
       "type": "string",
-      "enum": [
-        "public",
-        "unlisted",
-        "private"
-      ],
+      "enum": ["public", "unlisted", "private"],
       "description": "Who can find and install this extension. \"public\" lists it in the Tap Store and needs all five listing fields; \"unlisted\" installs by link; \"private\" installs only in your own workspace."
     },
     "installScope": {
       "type": "string",
-      "enum": [
-        "project",
-        "organization"
-      ],
+      "enum": ["project", "organization"],
       "description": "Whether one install belongs to a single project or to a whole organization. An organization install may contribute pages and tabs, which open in whichever project the person is in; it cannot contribute widgets or series."
     },
     "scopes": {
       "minItems": 1,
-      "maxItems": 32,
+      "maxItems": 35,
       "type": "array",
       "items": {
         "type": "object",
@@ -121,7 +114,10 @@
               "crashes:write",
               "notifications:deliver",
               "purchases:read",
-              "purchases:link"
+              "purchases:link",
+              "code:read",
+              "code:write",
+              "code:events"
             ],
             "description": "The scope key, from the scopes reference."
           },
@@ -132,9 +128,7 @@
             "description": "Why this extension asks for the scope, in your own words. Shown on the consent screen, and required for the scopes that ask for one."
           }
         },
-        "required": [
-          "key"
-        ],
+        "required": ["key"],
         "additionalProperties": false
       },
       "description": "The permissions an owner grants at install. Declare only what your contributions use. `purchases:read` and `purchases:link` require a project install. `purchases:link` requires a justification."
@@ -174,11 +168,7 @@
                 "description": "Whether this surface is drawn on phone layouts. Defaults to true; set false to hide it there."
               }
             },
-            "required": [
-              "id",
-              "title",
-              "entry"
-            ],
+            "required": ["id", "title", "entry"],
             "additionalProperties": false
           },
           "description": "Pages of this extension's own, each on its own route under the project. `nav: true` also puts one in the project navigation."
@@ -208,12 +198,7 @@
               },
               "page": {
                 "type": "string",
-                "enum": [
-                  "overview",
-                  "analytics",
-                  "deployments",
-                  "ai_chat"
-                ],
+                "enum": ["overview", "analytics", "deployments", "ai_chat"],
                 "description": "The host page this tab sits on."
               },
               "mobile": {
@@ -221,12 +206,7 @@
                 "description": "Whether this surface is drawn on phone layouts. Defaults to true; set false to hide it there."
               }
             },
-            "required": [
-              "id",
-              "title",
-              "entry",
-              "page"
-            ],
+            "required": ["id", "title", "entry", "page"],
             "additionalProperties": false
           },
           "description": "Tabs beside the host's own on a named host page."
@@ -256,12 +236,7 @@
               },
               "page": {
                 "type": "string",
-                "enum": [
-                  "overview",
-                  "analytics",
-                  "deployments",
-                  "ai_chat"
-                ],
+                "enum": ["overview", "analytics", "deployments", "ai_chat"],
                 "description": "The host page this widget renders on."
               },
               "slot": {
@@ -277,11 +252,7 @@
               },
               "size": {
                 "type": "string",
-                "enum": [
-                  "1x1",
-                  "2x1",
-                  "2x2"
-                ],
+                "enum": ["1x1", "2x1", "2x2"],
                 "description": "The widget's footprint in the slot grid, as columns by rows. Every slot takes all three."
               },
               "expandable": {
@@ -289,14 +260,7 @@
                 "description": "Whether owners can open the same component in the expand panel."
               }
             },
-            "required": [
-              "id",
-              "title",
-              "entry",
-              "page",
-              "slot",
-              "size"
-            ],
+            "required": ["id", "title", "entry", "page", "slot", "size"],
             "additionalProperties": false
           },
           "description": "Cards drawn into a named slot on a host page."
@@ -320,11 +284,7 @@
               },
               "chart": {
                 "type": "string",
-                "enum": [
-                  "installs-activity",
-                  "conversion",
-                  "release-cadence"
-                ],
+                "enum": ["installs-activity", "conversion", "release-cadence"],
                 "description": "The host chart this line is drawn on."
               },
               "metric": {
@@ -334,12 +294,7 @@
                 "description": "The connector metric this line plots. It has to be one the connector declares."
               }
             },
-            "required": [
-              "id",
-              "label",
-              "chart",
-              "metric"
-            ],
+            "required": ["id", "label", "chart", "metric"],
             "additionalProperties": false
           },
           "description": "Lines drawn onto a host chart from a metric the connector writes. The host draws the line on the chart this names and puts the vendor in the chart legend; a stale metric is drawn dashed with the time of its last sync."
@@ -357,12 +312,7 @@
               },
               "page": {
                 "type": "string",
-                "enum": [
-                  "overview",
-                  "analytics",
-                  "deployments",
-                  "ai_chat"
-                ],
+                "enum": ["overview", "analytics", "deployments", "ai_chat"],
                 "description": "The host page this banner appears on."
               },
               "event": {
@@ -371,11 +321,7 @@
                 "description": "The event that raises it. Declare the same name under `contributes.webhooks` with `as: \"banner\"`."
               }
             },
-            "required": [
-              "id",
-              "page",
-              "event"
-            ],
+            "required": ["id", "page", "event"],
             "additionalProperties": false
           },
           "description": "Banners raised on a host page by a webhook declared with as: \"banner\". The host draws one at the top of that page, carrying the `why` sentence from the delivery, until the owner dismisses it."
@@ -415,12 +361,7 @@
                 "description": "The source file that renders this contribution, as a path relative to the manifest. It has to be present as an expose in the built bundle."
               }
             },
-            "required": [
-              "id",
-              "title",
-              "table",
-              "entry"
-            ],
+            "required": ["id", "title", "table", "entry"],
             "additionalProperties": false
           },
           "description": "Actions offered on a row of a host table."
@@ -471,13 +412,7 @@
                 "description": "The one or two characters drawn at the marker."
               }
             },
-            "required": [
-              "id",
-              "label",
-              "chart",
-              "event",
-              "glyph"
-            ],
+            "required": ["id", "label", "chart", "event", "glyph"],
             "additionalProperties": false
           },
           "description": "Markers drawn on a host chart by a webhook declared with as: \"event\". Needs the `ui:render` and `alerts:write` scopes. The host draws the glyph on the chart time axis at the moment the delivery arrived, with the vendor named on hover."
@@ -500,10 +435,7 @@
               "description": "The JSON Schema for the values owners fill in. It becomes `TapSettingsProps[\"values\"]` and the reserved `settings` singleton."
             }
           },
-          "required": [
-            "entry",
-            "schema"
-          ],
+          "required": ["entry", "schema"],
           "additionalProperties": false,
           "description": "The settings panel owners open for this install."
         },
@@ -518,12 +450,7 @@
             "properties": {
               "scope": {
                 "type": "string",
-                "enum": [
-                  "user",
-                  "install",
-                  "organization",
-                  "project"
-                ],
+                "enum": ["user", "install", "organization", "project"],
                 "description": "Who the documents belong to: one `user`, the whole `install`, the `organization`, or one `project`. On an organization install, `project` keeps a separate set of documents for each project."
               },
               "singleton": {
@@ -539,10 +466,7 @@
                 "description": "The JSON Schema for one document in this collection."
               }
             },
-            "required": [
-              "scope",
-              "schema"
-            ],
+            "required": ["scope", "schema"],
             "additionalProperties": false
           },
           "description": "The hosted storage collections this extension reads and writes. At most 10, and the name \"settings\" is reserved. Needs the `storage:write` scope."
@@ -555,11 +479,7 @@
               "properties": {
                 "method": {
                   "type": "string",
-                  "enum": [
-                    "none",
-                    "api_key",
-                    "oauth"
-                  ],
+                  "enum": ["none", "api_key", "oauth"],
                   "description": "The credential flow owners go through at install."
                 },
                 "provider": {
@@ -619,12 +539,7 @@
                         "description": "The hint drawn under the input."
                       }
                     },
-                    "required": [
-                      "name",
-                      "label",
-                      "type",
-                      "required"
-                    ],
+                    "required": ["name", "label", "type", "required"],
                     "additionalProperties": false
                   },
                   "description": "The credentials owners enter. They reach your server as `credentials` on every call."
@@ -653,37 +568,22 @@
                     },
                     "tokenRequestEncoding": {
                       "type": "string",
-                      "enum": [
-                        "form",
-                        "json"
-                      ],
+                      "enum": ["form", "json"],
                       "description": "The request body encoding for authorization-code and refresh token exchanges. When omitted, uses form encoding (application/x-www-form-urlencoded); json uses application/json."
                     }
                   },
-                  "required": [
-                    "authorizationUrl",
-                    "tokenUrl",
-                    "scopes"
-                  ],
+                  "required": ["authorizationUrl", "tokenUrl", "scopes"],
                   "additionalProperties": false,
                   "description": "The endpoints, for `method: \"oauth\"`."
                 }
               },
-              "required": [
-                "method"
-              ],
+              "required": ["method"],
               "additionalProperties": false,
               "description": "How owners authenticate this connector."
             },
             "sync": {
               "type": "string",
-              "enum": [
-                "5m",
-                "15m",
-                "1h",
-                "6h",
-                "24h"
-              ],
+              "enum": ["5m", "15m", "1h", "6h", "24h"],
               "description": "How often Tappify asks your server to sync."
             },
             "metrics": {
@@ -705,21 +605,12 @@
                   },
                   "unit": {
                     "type": "string",
-                    "enum": [
-                      "count",
-                      "ratio",
-                      "currency",
-                      "seconds",
-                      "bytes"
-                    ],
+                    "enum": ["count", "ratio", "currency", "seconds", "bytes"],
                     "description": "How the value is formatted."
                   },
                   "kind": {
                     "type": "string",
-                    "enum": [
-                      "gauge",
-                      "counter"
-                    ],
+                    "enum": ["gauge", "counter"],
                     "description": "Whether the value is a level at a point in time (`gauge`) or accumulates (`counter`)."
                   },
                   "dimensions": {
@@ -740,10 +631,7 @@
                           "description": "The label owners read on the dimension."
                         }
                       },
-                      "required": [
-                        "key",
-                        "label"
-                      ],
+                      "required": ["key", "label"],
                       "additionalProperties": false
                     },
                     "description": "The breakdowns this metric can be split by."
@@ -796,12 +684,7 @@
                     "description": "How many days before the newest stored value Tappify asks for again on each sync, for numbers that settle late."
                   }
                 },
-                "required": [
-                  "key",
-                  "label",
-                  "unit",
-                  "kind"
-                ],
+                "required": ["key", "label", "unit", "kind"],
                 "additionalProperties": false
               },
               "description": "The metrics this connector writes into the metrics store. Needs the `metrics:write` scope."
@@ -823,11 +706,7 @@
               },
               "as": {
                 "type": "string",
-                "enum": [
-                  "alert",
-                  "banner",
-                  "event"
-                ],
+                "enum": ["alert", "banner", "event"],
                 "description": "What Tappify turns it into: an inbox `alert`, a page `banner`, or an `event` a chart marker and `tap.data.subscribe` can read."
               },
               "payload": {
@@ -839,11 +718,7 @@
                 "description": "The JSON Schema for the body your server posts. An alert or a banner has to carry `why`."
               }
             },
-            "required": [
-              "event",
-              "as",
-              "payload"
-            ],
+            "required": ["event", "as", "payload"],
             "additionalProperties": false
           },
           "description": "The events this extension's server posts to Tappify, and what each one becomes. An `alert` or a `banner` needs the `alerts:write` scope."
@@ -928,41 +803,21 @@
                   },
                   "returns": {
                     "type": "string",
-                    "enum": [
-                      "comparison",
-                      "table",
-                      "series",
-                      "list",
-                      "value"
-                    ],
+                    "enum": ["comparison", "table", "series", "list", "value"],
                     "description": "The card the host draws from the result."
                   },
                   "cost": {
                     "type": "string",
-                    "enum": [
-                      "low",
-                      "medium",
-                      "high"
-                    ],
+                    "enum": ["low", "medium", "high"],
                     "description": "Roughly what one call costs to serve, so the assistant can prefer a cheaper tool."
                   },
                   "cache": {
                     "type": "string",
-                    "enum": [
-                      "1m",
-                      "5m",
-                      "1h"
-                    ],
+                    "enum": ["1m", "5m", "1h"],
                     "description": "How long an identical call may be served from cache instead of reaching your server."
                   }
                 },
-                "required": [
-                  "id",
-                  "description",
-                  "input",
-                  "returns",
-                  "cost"
-                ],
+                "required": ["id", "description", "input", "returns", "cost"],
                 "additionalProperties": false
               },
               "description": "The tools the assistant may call on your server. Needs the `ai:tools` scope."
@@ -991,11 +846,7 @@
                     "description": "The path that answers the picker with `{ items: [{ id, label }] }`. The host always calls `/tappify/mentions/<id>` under `server.baseUrl`, which is the route `createTappifyHandler` serves. Write that path here; it records the route, it does not choose it."
                   }
                 },
-                "required": [
-                  "id",
-                  "label",
-                  "list"
-                ],
+                "required": ["id", "label", "list"],
                 "additionalProperties": false
               },
               "description": "The things owners can name with @ in chat, and where to list them. Needs the `ai:tools` scope."
@@ -1068,7 +919,10 @@
                       "crashes:write",
                       "notifications:deliver",
                       "purchases:read",
-                      "purchases:link"
+                      "purchases:link",
+                      "code:read",
+                      "code:write",
+                      "code:events"
                     ],
                     "description": "The scope this action needs. Declare it under `scopes` as well."
                   },
@@ -1102,11 +956,7 @@
                   },
                   "category": {
                     "type": "string",
-                    "enum": [
-                      "metric_definitions",
-                      "gotchas",
-                      "setup"
-                    ],
+                    "enum": ["metric_definitions", "gotchas", "setup"],
                     "description": "What kind of knowledge the file carries."
                   },
                   "file": {
@@ -1116,11 +966,7 @@
                     "description": "The markdown file in the bundle, as a path relative to the manifest."
                   }
                 },
-                "required": [
-                  "id",
-                  "category",
-                  "file"
-                ],
+                "required": ["id", "category", "file"],
                 "additionalProperties": false
               },
               "description": "Markdown the assistant indexes and cites when it answers about this extension."
@@ -1163,12 +1009,7 @@
                     "description": "The tool ids this skill is allowed to use."
                   }
                 },
-                "required": [
-                  "id",
-                  "name",
-                  "description",
-                  "file"
-                ],
+                "required": ["id", "name", "description", "file"],
                 "additionalProperties": false
               },
               "description": "Markdown procedures that shape how the assistant works. Needs the `ai:skills` scope."
@@ -1227,12 +1068,7 @@
                     "description": "The JSON Schema for a short form the owner fills in before the prompt is sent."
                   }
                 },
-                "required": [
-                  "id",
-                  "title",
-                  "template",
-                  "surfaces"
-                ],
+                "required": ["id", "title", "template", "surfaces"],
                 "additionalProperties": false
               },
               "description": "Prompt templates the host offers owners as chips. Needs the `ai:skills` scope."
@@ -1259,28 +1095,17 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "enum": [
-                        "turn_start",
-                        "mention"
-                      ]
+                      "enum": ["turn_start", "mention"]
                     },
                     "description": "When the host calls your server for it."
                   },
                   "cache": {
                     "type": "string",
-                    "enum": [
-                      "1m",
-                      "5m",
-                      "1h"
-                    ],
+                    "enum": ["1m", "5m", "1h"],
                     "description": "How long the context may be reused before refetching."
                   }
                 },
-                "required": [
-                  "id",
-                  "description",
-                  "when"
-                ],
+                "required": ["id", "description", "when"],
                 "additionalProperties": false
               },
               "description": "Providers the host calls to put your data in front of the assistant. Needs the `ai:skills` scope."
@@ -1296,11 +1121,7 @@
               "properties": {
                 "kind": {
                   "type": "string",
-                  "enum": [
-                    "tracker",
-                    "docs",
-                    "chat"
-                  ],
+                  "enum": ["tracker", "docs", "chat"],
                   "description": "What kind of destination this is."
                 },
                 "container": {
@@ -1318,10 +1139,7 @@
                       "description": "The path under `server.baseUrl` that lists the containers an owner can choose from."
                     }
                   },
-                  "required": [
-                    "label",
-                    "list"
-                  ],
+                  "required": ["label", "list"],
                   "additionalProperties": false,
                   "description": "Deprecated. Resolve containers dynamically with describe_container."
                 },
@@ -1330,11 +1148,7 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "enum": [
-                      "issue",
-                      "page",
-                      "message"
-                    ]
+                    "enum": ["issue", "page", "message"]
                   },
                   "description": "What this destination can create."
                 },
@@ -1364,9 +1178,7 @@
                       "description": "The fields an owner has to fill in before you can create."
                     }
                   },
-                  "required": [
-                    "required"
-                  ],
+                  "required": ["required"],
                   "additionalProperties": false,
                   "description": "Deprecated. Resolve fields dynamically with describe_container."
                 },
@@ -1374,10 +1186,7 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "enum": [
-                      "image",
-                      "link"
-                    ]
+                    "enum": ["image", "link"]
                   },
                   "description": "What can be attached to a created item."
                 },
@@ -1385,10 +1194,7 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "enum": [
-                        "two-way",
-                        "none"
-                      ],
+                      "enum": ["two-way", "none"],
                       "description": "Deprecated. Declare a comments capability object."
                     },
                     {
@@ -1462,26 +1268,17 @@
                           "description": "Your own status names that mean finished."
                         }
                       },
-                      "required": [
-                        "open",
-                        "in_progress",
-                        "done"
-                      ],
+                      "required": ["open", "in_progress", "done"],
                       "additionalProperties": false,
                       "description": "Deprecated. Resolve statuses dynamically with describe_container."
                     }
                   },
-                  "required": [
-                    "direction"
-                  ],
+                  "required": ["direction"],
                   "additionalProperties": false
                 },
                 "identity": {
                   "type": "string",
-                  "enum": [
-                    "user",
-                    "install"
-                  ],
+                  "enum": ["user", "install"],
                   "description": "Whether items are created as the owner who asked (`user`) or as the install itself."
                 },
                 "auth": {
@@ -1506,11 +1303,7 @@
                           "description": "The scopes requested from the provider."
                         }
                       },
-                      "required": [
-                        "method",
-                        "provider",
-                        "scopes"
-                      ],
+                      "required": ["method", "provider", "scopes"],
                       "additionalProperties": false
                     },
                     {
@@ -1565,20 +1358,12 @@
                                 "description": "The hint drawn under the input."
                               }
                             },
-                            "required": [
-                              "name",
-                              "label",
-                              "type",
-                              "required"
-                            ],
+                            "required": ["name", "label", "type", "required"],
                             "additionalProperties": false
                           }
                         }
                       },
-                      "required": [
-                        "method",
-                        "fields"
-                      ],
+                      "required": ["method", "fields"],
                       "additionalProperties": false
                     }
                   ],
@@ -1600,11 +1385,7 @@
               "properties": {
                 "kind": {
                   "type": "string",
-                  "enum": [
-                    "tracker",
-                    "docs",
-                    "chat"
-                  ],
+                  "enum": ["tracker", "docs", "chat"],
                   "description": "What kind of destination this is."
                 },
                 "container": {
@@ -1622,10 +1403,7 @@
                       "description": "The path under `server.baseUrl` that lists the containers an owner can choose from."
                     }
                   },
-                  "required": [
-                    "label",
-                    "list"
-                  ],
+                  "required": ["label", "list"],
                   "additionalProperties": false,
                   "description": "Where items land, and how owners pick one."
                 },
@@ -1634,11 +1412,7 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "enum": [
-                      "issue",
-                      "page",
-                      "message"
-                    ]
+                    "enum": ["issue", "page", "message"]
                   },
                   "description": "What this destination can create."
                 },
@@ -1668,9 +1442,7 @@
                       "description": "The fields an owner has to fill in before you can create."
                     }
                   },
-                  "required": [
-                    "required"
-                  ],
+                  "required": ["required"],
                   "additionalProperties": false,
                   "description": "What a created item carries."
                 },
@@ -1678,19 +1450,13 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "enum": [
-                      "image",
-                      "link"
-                    ]
+                    "enum": ["image", "link"]
                   },
                   "description": "What can be attached to a created item."
                 },
                 "comments": {
                   "type": "string",
-                  "enum": [
-                    "two-way",
-                    "none"
-                  ],
+                  "enum": ["two-way", "none"],
                   "description": "Whether comments sync back and forth or not at all."
                 },
                 "status": {
@@ -1726,28 +1492,18 @@
                           "description": "Your own status names that mean finished."
                         }
                       },
-                      "required": [
-                        "open",
-                        "in_progress",
-                        "done"
-                      ],
+                      "required": ["open", "in_progress", "done"],
                       "additionalProperties": false,
                       "description": "Your status names, grouped into the three stages Tappify draws."
                     }
                   },
-                  "required": [
-                    "webhook",
-                    "map"
-                  ],
+                  "required": ["webhook", "map"],
                   "additionalProperties": false,
                   "description": "How status travels back from your system."
                 },
                 "identity": {
                   "type": "string",
-                  "enum": [
-                    "user",
-                    "install"
-                  ],
+                  "enum": ["user", "install"],
                   "description": "Whether items are created as the owner who asked (`user`) or as the install itself."
                 }
               },
@@ -1791,11 +1547,7 @@
                       "description": "The scopes requested from the provider."
                     }
                   },
-                  "required": [
-                    "method",
-                    "provider",
-                    "scopes"
-                  ],
+                  "required": ["method", "provider", "scopes"],
                   "additionalProperties": false
                 },
                 {
@@ -1850,20 +1602,12 @@
                             "description": "The hint drawn under the input."
                           }
                         },
-                        "required": [
-                          "name",
-                          "label",
-                          "type",
-                          "required"
-                        ],
+                        "required": ["name", "label", "type", "required"],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": [
-                    "method",
-                    "fields"
-                  ],
+                  "required": ["method", "fields"],
                   "additionalProperties": false
                 }
               ],
@@ -1871,12 +1615,7 @@
             },
             "sync": {
               "type": "string",
-              "enum": [
-                "15m",
-                "1h",
-                "6h",
-                "24h"
-              ],
+              "enum": ["15m", "1h", "6h", "24h"],
               "description": "How often Tappify asks your server for ads data."
             },
             "backfillDays": {
@@ -1897,12 +1636,7 @@
                     "properties": {
                       "level": {
                         "type": "string",
-                        "enum": [
-                          "campaign",
-                          "ad_group",
-                          "ad",
-                          "keyword"
-                        ],
+                        "enum": ["campaign", "ad_group", "ad", "keyword"],
                         "description": "The level this entry is for."
                       },
                       "label": {
@@ -1915,21 +1649,12 @@
                         "type": "array",
                         "items": {
                           "type": "string",
-                          "enum": [
-                            "status",
-                            "name",
-                            "budget",
-                            "bid",
-                            "delete"
-                          ]
+                          "enum": ["status", "name", "budget", "bid", "delete"]
                         },
                         "description": "What Tappify may change on this level. Leave it out for a level owners can only read. Needs the `ads:manage` scope."
                       }
                     },
-                    "required": [
-                      "level",
-                      "label"
-                    ],
+                    "required": ["level", "label"],
                     "additionalProperties": false
                   },
                   "description": "The levels of your network this extension reports. A campaign level is required."
@@ -1943,12 +1668,7 @@
                     "properties": {
                       "key": {
                         "type": "string",
-                        "enum": [
-                          "impressions",
-                          "clicks",
-                          "installs",
-                          "spend"
-                        ],
+                        "enum": ["impressions", "clicks", "installs", "spend"],
                         "description": "The shared number."
                       },
                       "definition": {
@@ -1958,10 +1678,7 @@
                         "description": "What this number counts on your network, in one sentence. Owners and the assistant read it beside the number."
                       }
                     },
-                    "required": [
-                      "key",
-                      "definition"
-                    ],
+                    "required": ["key", "definition"],
                     "additionalProperties": false
                   },
                   "description": "The shared numbers this extension reports."
@@ -2001,12 +1718,7 @@
                         "description": "What this number counts, in one sentence."
                       }
                     },
-                    "required": [
-                      "key",
-                      "label",
-                      "unit",
-                      "definition"
-                    ],
+                    "required": ["key", "label", "unit", "definition"],
                     "additionalProperties": false
                   },
                   "description": "Numbers your network reports beyond the shared ones."
@@ -2024,10 +1736,7 @@
                       },
                       "level": {
                         "type": "string",
-                        "enum": [
-                          "campaign",
-                          "ad_group"
-                        ],
+                        "enum": ["campaign", "ad_group"],
                         "description": "The level whose view this panel is drawn in."
                       },
                       "entry": {
@@ -2037,11 +1746,7 @@
                         "description": "The source file that renders this contribution, as a path relative to the manifest. It has to be present as an expose in the built bundle."
                       }
                     },
-                    "required": [
-                      "id",
-                      "level",
-                      "entry"
-                    ],
+                    "required": ["id", "level", "entry"],
                     "additionalProperties": false
                   },
                   "description": "Panels the host draws inside a campaign or ad group view for settings only your network has. Needs the `ui:render` scope."
@@ -2061,18 +1766,12 @@
                       "description": "The source file that renders this contribution, as a path relative to the manifest. It has to be present as an expose in the built bundle."
                     }
                   },
-                  "required": [
-                    "id",
-                    "entry"
-                  ],
+                  "required": ["id", "entry"],
                   "additionalProperties": false,
                   "description": "The panel the host opens when an owner creates a campaign on your network. Needs the `ui:render` scope."
                 }
               },
-              "required": [
-                "levels",
-                "metrics"
-              ],
+              "required": ["levels", "metrics"],
               "additionalProperties": false,
               "description": "The campaigns, ad groups, ads and keywords this network runs, and their numbers."
             },
@@ -2085,11 +1784,7 @@
               "description": "Not available yet."
             }
           },
-          "required": [
-            "auth",
-            "sync",
-            "acquisition"
-          ],
+          "required": ["auth", "sync", "acquisition"],
           "additionalProperties": false,
           "description": "The ad network this extension brings into the Ads section: sign-in, sync and what it reports. Needs the `ads:sync` scope; declared changes also need `ads:manage`."
         },
@@ -2102,10 +1797,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": [
-                  "metrics",
-                  "suggestions"
-                ]
+                "enum": ["metrics", "suggestions"]
               },
               "description": "What your server answers: `metrics` for the volume and difficulty of given keywords, `suggestions` for keywords related to given seeds."
             },
@@ -2115,18 +1807,12 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": [
-                  "ios",
-                  "android"
-                ]
+                "enum": ["ios", "android"]
               },
               "description": "The stores your keyword data covers."
             }
           },
-          "required": [
-            "supports",
-            "platforms"
-          ],
+          "required": ["supports", "platforms"],
           "additionalProperties": false,
           "description": "The keyword data this extension supplies to Keywords, shown with this extension named as the source. Needs the `keywords:write` scope."
         },
@@ -2139,17 +1825,12 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": [
-                  "groups",
-                  "details"
-                ]
+                "enum": ["groups", "details"]
               },
               "description": "What your server answers: `groups` for the crash groups your crash reporter holds, `details` for the stack trace and breadcrumbs of one group. `groups` is required."
             }
           },
-          "required": [
-            "supports"
-          ],
+          "required": ["supports"],
           "additionalProperties": false,
           "description": "The crash reporter this extension reads crash groups from, written into the project. Needs the `crashes:write` scope."
         },
@@ -2178,29 +1859,120 @@
                   "description": "The scopes asked of the chat tool. These are that tool's scopes, not Tappify's."
                 }
               },
-              "required": [
-                "method",
-                "provider",
-                "scopes"
-              ],
+              "required": ["method", "provider", "scopes"],
               "additionalProperties": false,
               "description": "How owners sign in to the chat tool. Tappify runs the OAuth flow with the client set in the vendor portal and hands your server the token response."
             },
             "destination": {
               "type": "string",
-              "enum": [
-                "from_oauth",
-                "picked"
-              ],
+              "enum": ["from_oauth", "picked"],
               "description": "Where the owner chooses the channel: `from_oauth` when the chat tool's own consent screen asks for it, `picked` when Tappify shows the options your server answers on `/tappify/chat/destinations`."
             }
           },
-          "required": [
-            "auth",
-            "destination"
-          ],
+          "required": ["auth", "destination"],
           "additionalProperties": false,
           "description": "The chat tool this extension posts project notifications to: how owners sign in and where they choose the channel. Needs the `notifications:deliver` scope."
+        },
+        "codeStorage": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\\d{1,5})?$",
+              "description": "The web host your repositories live on, such as \"github.com\". Tappify matches repository and clone URLs against it."
+            },
+            "supports": {
+              "minItems": 1,
+              "maxItems": 42,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "installation",
+                  "account",
+                  "repositoryCount",
+                  "listRepositories",
+                  "findRepository",
+                  "exists",
+                  "repositorySettings",
+                  "defaultBranch",
+                  "searchBranches",
+                  "branchExists",
+                  "branchTip",
+                  "listTags",
+                  "resolveCommit",
+                  "resolveBranchHead",
+                  "listDirectories",
+                  "contents",
+                  "fileText",
+                  "readFile",
+                  "listTree",
+                  "searchCode",
+                  "archive",
+                  "listCommits",
+                  "commitOf",
+                  "compareCommits",
+                  "checksOf",
+                  "createCommit",
+                  "createRef",
+                  "setRef",
+                  "deleteRef",
+                  "openPullRequest",
+                  "pullRequestOf",
+                  "closePullRequest",
+                  "mergePullRequest",
+                  "requestReviewers",
+                  "addLabels",
+                  "upsertCheck",
+                  "cloneAccess",
+                  "cloneAuthFor",
+                  "credential",
+                  "creation",
+                  "createRepository",
+                  "pushCredential"
+                ]
+              },
+              "description": "What your server answers, one `POST /tappify/code-storage/<operation>` route each. Every read builds need is required; writes, pull requests, checks, code search, archives, repository creation and extra credentials are optional. An operation that changes a repository needs the `code:write` scope."
+            },
+            "events": {
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "push",
+                  "pull_request",
+                  "checks_changed",
+                  "repository_access_changed",
+                  "installation_removed"
+                ]
+              },
+              "description": "The repository events your server posts to Tappify with `sendCodeStorageEvent`. Any event needs the `code:events` scope."
+            },
+            "connect": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "type": "string",
+                  "const": "redirect",
+                  "description": "Tappify sends the owner to your server, which runs the provider’s own sign-in or app install and returns the owner to Tappify."
+                },
+                "installPath": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^\\/\\S*$",
+                  "description": "The path under `server.baseUrl` where Tappify sends an owner to connect an account."
+                }
+              },
+              "required": ["method", "installPath"],
+              "additionalProperties": false,
+              "description": "How an owner connects their code storage account."
+            }
+          },
+          "required": ["host", "supports", "events", "connect"],
+          "additionalProperties": false,
+          "description": "The code storage provider this extension connects: where repositories live, which operations your server answers and which repository events it posts. Needs the `code:read` scope, `code:write` for writes and `code:events` for events."
         }
       },
       "additionalProperties": false,
@@ -2248,26 +2020,16 @@
               },
               "cache": {
                 "type": "string",
-                "enum": [
-                  "1m",
-                  "5m",
-                  "1h"
-                ],
+                "enum": ["1m", "5m", "1h"],
                 "description": "How long an identical call may be served from cache instead of reaching your server."
               },
               "kind": {
                 "type": "string",
-                "enum": [
-                  "read",
-                  "write"
-                ],
+                "enum": ["read", "write"],
                 "description": "Whether this procedure only reads or also changes something."
               }
             },
-            "required": [
-              "input",
-              "output"
-            ],
+            "required": ["input", "output"],
             "additionalProperties": false
           },
           "description": "The procedures the host may call on your server, by name, each with its input and output schema. At most 30."
@@ -2306,11 +2068,9 @@
           "description": "The Tappify events your server subscribes to. Each is delivered to `POST /tappify/events` as it happens, with the same body every host-to-vendor call carries."
         }
       },
-      "required": [
-        "baseUrl"
-      ],
+      "required": ["baseUrl"],
       "additionalProperties": false,
-      "description": "Your own server: where the host calls it, and what it answers. Required once you declare a connector, a webhook, an assistant contribution, a work destination, an ad network, keyword data, a crash reporter, a chat tool or a procedure."
+      "description": "Your own server: where the host calls it, and what it answers. Required once you declare a connector, a webhook, an assistant contribution, a work destination, an ad network, keyword data, a crash reporter, code storage, a chat tool or a procedure."
     },
     "telemetry": {
       "maxItems": 20,
