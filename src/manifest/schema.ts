@@ -7,6 +7,10 @@ import {
   CATEGORIES,
   CHARTS,
   CHAT_DESTINATION_MODES,
+  CODE_STORAGE_EVENT_KINDS,
+  CODE_STORAGE_OPERATIONS,
+  CODE_STORAGE_REQUIRED_OPERATIONS,
+  CODE_STORAGE_WRITE_OPERATIONS,
   CRASHES_OPERATIONS,
   EVENTS,
   GENERATION_LIMITS,
@@ -1163,6 +1167,71 @@ const crashesContribution = z
     }
   });
 
+const HOST_NAME =
+  /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$/;
+
+const codeStorageContribution = z
+  .object({
+    host: z
+      .string()
+      .regex(
+        HOST_NAME,
+        'Give the host name alone, such as "github.com": no scheme, path or trailing slash.',
+      )
+      .max(253)
+      .describe(
+        'The web host your repositories live on, such as "github.com". Tappify matches repository and clone URLs against it.',
+      ),
+    supports: z
+      .array(z.enum(CODE_STORAGE_OPERATIONS))
+      .min(1)
+      .max(CODE_STORAGE_OPERATIONS.length)
+      .describe(
+        'What your server answers, one `POST /tappify/code-storage/<operation>` route each. Every read builds need is required; writes, pull requests, checks, code search, archives, repository creation and extra credentials are optional. An operation that changes a repository needs the `code:write` scope.',
+      ),
+    events: z
+      .array(z.enum(CODE_STORAGE_EVENT_KINDS))
+      .max(CODE_STORAGE_EVENT_KINDS.length)
+      .describe(
+        'The repository events your server posts to Tappify with `sendCodeStorageEvent`. Any event needs the `code:events` scope.',
+      ),
+  })
+  .strict()
+  .superRefine((codeStorage, ctx) => {
+    const operations = new Set<string>();
+    for (const [index, operation] of codeStorage.supports.entries()) {
+      if (operations.has(operation)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['supports', index],
+          message: `supports lists ${operation} twice. Declare each operation once.`,
+        });
+      }
+      operations.add(operation);
+    }
+    const missing = CODE_STORAGE_REQUIRED_OPERATIONS.filter(
+      operation => !operations.has(operation),
+    );
+    if (missing.length > 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['supports'],
+        message: `Code storage answers every required operation. Add ${missing.map(operation => `"${operation}"`).join(', ')} to supports.`,
+      });
+    }
+    const events = new Set<string>();
+    for (const [index, event] of codeStorage.events.entries()) {
+      if (events.has(event)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['events', index],
+          message: `events lists ${event} twice. Declare each event once.`,
+        });
+      }
+      events.add(event);
+    }
+  });
+
 const chatContribution = z
   .object({
     auth: z
@@ -1416,6 +1485,11 @@ const manifestObject = z
             'The chat tool this extension posts project notifications to: how owners sign in and where they choose the channel. Needs the `notifications:deliver` scope.',
           )
           .optional(),
+        codeStorage: codeStorageContribution
+          .describe(
+            'The code storage provider this extension connects: where repositories live, which operations your server answers and which repository events it posts. Needs the `code:read` scope, `code:write` for writes and `code:events` for events.',
+          )
+          .optional(),
       })
       .strict()
       .describe(
@@ -1456,10 +1530,33 @@ const manifestObject = z
             'The Tappify events your server subscribes to. Each is delivered to `POST /tappify/events` as it happens, with the same body every host-to-vendor call carries.',
           )
           .optional(),
+        connect: z
+          .object({
+            method: z
+              .literal('redirect')
+              .describe(
+                'Tappify sends the owner to your server, which runs the provider’s own sign-in or app install and returns the owner to Tappify.',
+              ),
+            installPath: z
+              .string()
+              .regex(
+                /^\/\S*$/,
+                'installPath is a path on your server starting with "/", such as "/connect".',
+              )
+              .max(200)
+              .describe(
+                'The path under `server.baseUrl` where Tappify sends an owner to connect an account.',
+              ),
+          })
+          .strict()
+          .describe(
+            'The account an owner connects on your server, for a provider whose credentials your server keeps. Install sends the owner to `installPath` with `?token=`, and the extension is installed only once `POST /tappify/connection` names the connected account.',
+          )
+          .optional(),
       })
       .strict()
       .describe(
-        'Your own server: where the host calls it, and what it answers. Required once you declare a connector, a webhook, an assistant contribution, a work destination, an ad network, keyword data, a crash reporter, a chat tool or a procedure.',
+        'Your own server: where the host calls it, and what it answers. Required once you declare a connector, a webhook, an assistant contribution, a work destination, an ad network, keyword data, a crash reporter, code storage, a chat tool or a procedure.',
       )
       .optional(),
     telemetry: z
@@ -1882,6 +1979,41 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
     );
   }
 
+  if (contributes.codeStorage) {
+    const codeStorage = contributes.codeStorage;
+    requireScope(
+      'code:read',
+      ['scopes'],
+      'the extension answers repository reads for Tappify.',
+    );
+    if (
+      codeStorage.supports.some(operation =>
+        CODE_STORAGE_WRITE_OPERATIONS.includes(operation),
+      )
+    ) {
+      requireScope(
+        'code:write',
+        ['scopes'],
+        'supports lists operations that change repositories.',
+      );
+    }
+    if (codeStorage.events.length > 0) {
+      requireScope(
+        'code:events',
+        ['scopes'],
+        'the extension posts repository events to Tappify.',
+      );
+    }
+    if (manifest.server?.baseUrl && !manifest.server.connect) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['server', 'connect'],
+        message:
+          'Code storage needs an account to read. Set server.connect to the path where an owner connects one.',
+      });
+    }
+  }
+
   if (contributes.chat) {
     requireScope(
       'notifications:deliver',
@@ -1902,6 +2034,7 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
     contributes.ads !== undefined ||
     contributes.keywordData !== undefined ||
     contributes.crashes !== undefined ||
+    contributes.codeStorage !== undefined ||
     contributes.chat !== undefined ||
     contributes.connector !== undefined ||
     (contributes.webhooks?.length ?? 0) > 0 ||
@@ -1918,7 +2051,7 @@ export const manifestSchema = manifestObject.superRefine((manifest, ctx) => {
       code: 'custom',
       path: ['server', 'baseUrl'],
       message:
-        'Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, chat tools, work destinations, ad networks and procedures all call your server.',
+        'Set server.baseUrl: connectors, webhooks, assistant contributions, keyword data, crash reporters, code storage, chat tools, work destinations, ad networks and procedures all call your server.',
     });
   }
 

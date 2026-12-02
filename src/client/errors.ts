@@ -135,17 +135,35 @@ export class TapError extends Error {
 export class TapServerError extends Error {
   readonly code: string;
   readonly status: number | undefined;
+  /** How long the caller should wait before retrying, for a rate limit. */
+  readonly retryAfterSeconds: number | undefined;
 
-  constructor(code: string, message: string, status?: number) {
+  constructor(
+    code: string,
+    message: string,
+    status?: number,
+    options: { retryAfterSeconds?: number } = {},
+  ) {
     super(message);
     this.name = 'TapServerError';
     this.code = code;
     this.status = status;
+    this.retryAfterSeconds = options.retryAfterSeconds;
   }
 
   /** The wire body the handler answers with, without the status. */
-  toJSON(): { error: { code: string; message: string } } {
-    return { error: { code: this.code, message: this.message } };
+  toJSON(): {
+    error: { code: string; message: string; retryAfterSeconds?: number };
+  } {
+    return {
+      error: {
+        code: this.code,
+        message: this.message,
+        ...(this.retryAfterSeconds === undefined
+          ? {}
+          : { retryAfterSeconds: this.retryAfterSeconds }),
+      },
+    };
   }
 
   /**

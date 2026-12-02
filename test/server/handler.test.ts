@@ -1,7 +1,12 @@
 import { exportJWK, generateKeyPair, SignJWT, type JSONWebKeySet } from 'jose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TapServerError } from '../../src/client/errors';
+import {
+  CODE_STORAGE_OPERATIONS,
+  type CodeStorageOperation,
+} from '../../src/manifest/constants';
 import { CHAT_ERROR_CODES } from '../../src/server/chat';
+import { CODE_STORAGE_ERROR_CODES } from '../../src/server/code-storage';
 import { SERVER_ERROR_CODES } from '../../src/server/codes';
 import { createTappifyHandler } from '../../src/server/handler';
 import type {
@@ -265,6 +270,123 @@ describe('createTappifyHandler', () => {
       error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
     });
     expect(smuggled).not.toHaveBeenCalled();
+  });
+
+  it('routes every code storage operation to its handler', async () => {
+    const received: CodeStorageOperation[] = [];
+    const codeStorage: Record<string, TappifyRouteHandler> = {};
+    for (const operation of CODE_STORAGE_OPERATIONS) {
+      codeStorage[operation] = request => {
+        received.push(operation);
+        return { operation, input: request.input };
+      };
+    }
+
+    for (const operation of CODE_STORAGE_OPERATIONS) {
+      const response = await call(
+        { codeStorage },
+        `/tappify/code-storage/${operation}`,
+        {
+          method: 'POST',
+          body: body({ installation: { externalId: 'inst-1' } }),
+        },
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        operation,
+        input: { installation: { externalId: 'inst-1' } },
+      });
+    }
+    expect(received).toEqual([...CODE_STORAGE_OPERATIONS]);
+  });
+
+  it('answers the connected account from the connection handler', async () => {
+    const connection = { externalId: 'inst-1', name: 'acme' };
+    const response = await call(
+      { connection: () => ({ connection }) },
+      '/tappify/connection',
+      { method: 'POST', body: body() },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ connection });
+  });
+
+  it('answers a code storage operation without a handler with TAP_HANDLER_MISSING', async () => {
+    const response = await call(
+      { codeStorage: { exists: () => ({ exists: true }) } },
+      '/tappify/code-storage/readFile',
+      { method: 'POST', body: body() },
+    );
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({
+      error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+    });
+  });
+
+  it('answers an undeclared code storage operation with 404 without calling it', async () => {
+    const smuggled = vi.fn(() => ({ shouldNotRun: true }));
+    const undeclared: string = 'forcePush';
+    const response = await call(
+      { codeStorage: { [undeclared]: smuggled } },
+      '/tappify/code-storage/forcePush',
+      { method: 'POST', body: body() },
+    );
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({
+      error: { code: SERVER_ERROR_CODES.HANDLER_MISSING },
+    });
+    expect(smuggled).not.toHaveBeenCalled();
+  });
+
+  it('answers a rate_limited throw with 429, the retry time and Retry-After', async () => {
+    const response = await call(
+      {
+        codeStorage: {
+          readFile: () => {
+            throw new TapServerError(
+              CODE_STORAGE_ERROR_CODES.RATE_LIMITED,
+              'GitLab is rate limiting this account.',
+              429,
+              { retryAfterSeconds: 60 },
+            );
+          },
+        },
+      },
+      '/tappify/code-storage/readFile',
+      { method: 'POST', body: body() },
+    );
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).toBe('60');
+    expect(await response.json()).toEqual({
+      error: {
+        code: 'rate_limited',
+        message: 'GitLab is rate limiting this account.',
+        retryAfterSeconds: 60,
+      },
+    });
+  });
+
+  it('answers a not_found throw without a retry time', async () => {
+    const response = await call(
+      {
+        codeStorage: {
+          branchTip: () => {
+            throw new TapServerError(
+              CODE_STORAGE_ERROR_CODES.NOT_FOUND,
+              'No such repository.',
+              404,
+            );
+          },
+        },
+      },
+      '/tappify/code-storage/branchTip',
+      { method: 'POST', body: body() },
+    );
+    expect(response.status).toBe(404);
+    expect(response.headers.get('retry-after')).toBeNull();
+    expect(await response.json()).toEqual({
+      error: { code: 'not_found', message: 'No such repository.' },
+    });
   });
 
   it('routes POST /tappify/chat/messages to chat.messages with the body input', async () => {

@@ -15,6 +15,8 @@ import type {
 } from '../client/types';
 import type { AdsOperationMap } from './ads';
 import type { ChatOperationMap } from './chat';
+import type { CodeStorageOperationMap } from './code-storage';
+import type { TappifyConnectionResult } from './connection';
 import type { CrashesOperationMap } from './crashes';
 import type {
   KeywordMetricsInput,
@@ -122,6 +124,8 @@ export interface MetricsInput {
   metrics: string[];
   from: string;
   to: string;
+  /** The `state` this install's last sync answered with; absent or `null` when it kept none. */
+  state?: Record<string, unknown> | null;
 }
 
 /** One metric's answer inside a `MetricsResponse`. */
@@ -141,6 +145,12 @@ export interface MetricsSeries {
 /** What a connector's metrics route answers with: one series per asked metric. */
 export interface MetricsResponse {
   series: MetricsSeries[];
+  /**
+   * A small note Tappify keeps for this install and sends back as `input.state` on the next sync, such as the ID of a
+   * report the provider is still preparing. Leave it out to keep the stored note; `null` clears it. At most 4096
+   * characters as JSON.
+   */
+  state?: Record<string, unknown> | null;
 }
 
 /** A link from a tool response to a page declared by the extension. */
@@ -228,6 +238,11 @@ export interface TappifyHandlerOptions {
   fetch?: typeof fetch;
   /** Answers `GET /tappify/health`. Left out, the route answers `{ ok: true }`. */
   health?: () => TappifyHealth | Promise<TappifyHealth>;
+  /**
+   * Answers `POST /tappify/connection` for an extension that declares
+   * `server.connect`: the account the install in the token is connected to.
+   */
+  connection?: TappifyRouteHandler<undefined, TappifyConnectionResult>;
   /** Answers `POST /tappify/metrics` for a connector contribution. */
   metrics?: TappifyRouteHandler<MetricsInput, MetricsResponse>;
   /**
@@ -291,6 +306,16 @@ export interface TappifyHandlerOptions {
     [O in keyof CrashesOperationMap]?: TappifyRouteHandler<
       CrashesOperationMap[O]['input'],
       CrashesOperationMap[O]['output']
+    >;
+  };
+  /**
+   * One handler per code storage operation, answering
+   * `POST /tappify/code-storage/<operation>`.
+   */
+  codeStorage?: {
+    [O in keyof CodeStorageOperationMap]?: TappifyRouteHandler<
+      CodeStorageOperationMap[O]['input'],
+      CodeStorageOperationMap[O]['output']
     >;
   };
   /** One handler per chat operation, answering `POST /tappify/chat/<operation>`. */

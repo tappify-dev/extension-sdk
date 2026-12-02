@@ -99,10 +99,12 @@ describe('public entries', () => {
     expect(Object.keys(server).sort()).toEqual(
       [
         'CHAT_ERROR_CODES',
+        'CODE_STORAGE_ERROR_CODES',
         'DEFAULT_JWKS_URL',
         'SERVER_ERROR_CODES',
         'TapServerError',
         'createTappifyHandler',
+        'sendCodeStorageEvent',
         'sendEvent',
         'sendWorkEvent',
         'signWebhook',
@@ -145,6 +147,7 @@ describe('public entries', () => {
         'connectedMetricsFixture',
         'createTapMock',
         'createTestClient',
+        'findAccessibilityViolations',
         'fixtureApps',
         'fixtureCrashes',
         'fixtureKeywords',
@@ -162,6 +165,7 @@ describe('public entries', () => {
         'registerTapMatchers',
         'renderWithTap',
         'signTestToken',
+        'signedCodeStorageEventRequest',
         'signedWorkEventRequest',
         'tapMatchers',
         'testJwks',
@@ -188,6 +192,7 @@ describe('public entries', () => {
       [
         'createTestClient',
         'signTestToken',
+        'signedCodeStorageEventRequest',
         'testJwks',
         'validateAdsSyncResponse',
         'validateChatConnectResponse',
