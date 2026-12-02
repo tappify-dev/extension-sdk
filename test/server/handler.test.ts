@@ -340,9 +340,9 @@ describe('createTappifyHandler', () => {
           received = request.input;
           return {
             options: [
-              { value: 'pinit-ios', label: 'pinit-ios', detail: 'iOS' },
+              { value: 'mobile-ios', label: 'mobile-ios', detail: 'iOS' },
             ],
-            suggested: 'pinit-ios',
+            suggested: 'mobile-ios',
           };
         },
       },
@@ -352,8 +352,8 @@ describe('createTappifyHandler', () => {
     expect(response.status).toBe(200);
     expect(received).toEqual(input);
     expect(await response.json()).toEqual({
-      options: [{ value: 'pinit-ios', label: 'pinit-ios', detail: 'iOS' }],
-      suggested: 'pinit-ios',
+      options: [{ value: 'mobile-ios', label: 'mobile-ios', detail: 'iOS' }],
+      suggested: 'mobile-ios',
     });
   });
 
