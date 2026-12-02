@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { format, resolveConfig } from 'prettier';
 import { createGenerator } from 'ts-json-schema-generator';
 import { EVENTS } from '../src/manifest/constants';
 import { SERVER_ERROR_CODES } from '../src/server/codes';
@@ -574,7 +575,11 @@ function readVersion(): string {
 
 prune(document, document.components.schemas, ['TappifyClaims']);
 
-const text = `${JSON.stringify(document, null, 2)}\n`;
+// The commit hook formats JSON, so the file is written the way it is committed.
+const text = await format(JSON.stringify(document, null, 2), {
+  ...(await resolveConfig(sdkTarget)),
+  parser: 'json',
+});
 const targets = existsSync(join(docsRoot, 'docs.json'))
   ? [sdkTarget, docsTarget]
   : [sdkTarget];
