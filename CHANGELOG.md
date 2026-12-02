@@ -1,3 +1,13 @@
+## [2.1.0-beta.24](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.23...v2.1.0-beta.24) (2026-12-02)
+
+### Features
+
+- **server:** publish the server protocol as an OpenAPI document ([6f2d76e](https://github.com/tappify-dev/extension-sdk/commit/6f2d76e63ec4af9c6a775a29c52ad4107e640d38))
+
+### Bug Fixes
+
+- **server:** write the protocol document the way the commit hook formats it ([d52e8c5](https://github.com/tappify-dev/extension-sdk/commit/d52e8c5a9a9c27fc3690ad03db70baad0224ea2d))
+
 ## [2.1.0-beta.23](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.22...v2.1.0-beta.23) (2026-12-02)
 
 ### Features
