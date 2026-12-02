@@ -1,3 +1,13 @@
+## [2.4.0](https://github.com/tappify-dev/extension-sdk/compare/v2.3.0...v2.4.0) (2026-12-02)
+
+### Features
+
+- **server:** code storage contribution, operations and events ([766d7f8](https://github.com/tappify-dev/extension-sdk/commit/766d7f8592ee094d3dd349e987526abd88d27ac1))
+- **server:** connect an account before install for any extension ([df4598a](https://github.com/tappify-dev/extension-sdk/commit/df4598a34f734241cc8813c983985c209395ec99))
+- **server:** sync state a connector hands back on its next sync ([3eba25a](https://github.com/tappify-dev/extension-sdk/commit/3eba25a2850b110987cca806b40210165c18389a))
+- **testing:** accessibility check and a DOM environment in the SDK ([0ff5e0a](https://github.com/tappify-dev/extension-sdk/commit/0ff5e0a4eca787caf16c527ac3b0306481f340a4))
+- **testing:** ask a test server which account is connected ([5fdec62](https://github.com/tappify-dev/extension-sdk/commit/5fdec6214be501be2a6c27cfabc74ddddcc47ef4))
+
 ## [2.3.0](https://github.com/tappify-dev/extension-sdk/compare/v2.2.0...v2.3.0) (2026-11-30)
 
 ### Features
