@@ -22,8 +22,16 @@ export type {
 export type * from './server/ads';
 export type * from './server/chat';
 export { CHAT_ERROR_CODES } from './server/chat';
+export type * from './server/code-storage';
+export { CODE_STORAGE_ERROR_CODES } from './server/code-storage';
+export { sendCodeStorageEvent } from './server/code-storage-events';
+export type {
+  CodeStorageEvent,
+  SendCodeStorageEventOptions,
+} from './server/code-storage-events';
 export { SERVER_ERROR_CODES } from './server/codes';
 export type { TapServerErrorCode } from './server/codes';
+export type * from './server/connection';
 export type * from './server/crashes';
 export { sendEvent, signWebhook } from './server/events';
 export type { SendEventOptions, WebhookEnvelope } from './server/events';

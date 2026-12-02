@@ -24,18 +24,19 @@ The SDK requires Node.js 20 or newer and React 19.
 
 ## Package entry points
 
-| Import                                  | Purpose                                                                |
-| --------------------------------------- | ---------------------------------------------------------------------- |
-| `@tappify/extension-sdk`                | React hooks, host types, and query helpers                             |
-| `@tappify/extension-sdk/ui`             | One UI components and layout primitives                                |
-| `@tappify/extension-sdk/manifest`       | Manifest schema, validation, registry constants, and manifest types    |
-| `@tappify/extension-sdk/server`         | Request handler, token verification, events, and Node/Express adapters |
-| `@tappify/extension-sdk/vite`           | Vite and Module Federation configuration                               |
-| `@tappify/extension-sdk/testing`        | Host mocks, fixtures, rendering helpers, and validators                |
-| `@tappify/extension-sdk/testing/vitest` | Vitest matcher setup                                                   |
-| `@tappify/extension-sdk/testing/jest`   | Jest matcher setup                                                     |
-| `@tappify/extension-sdk/codegen`        | Manifest-driven TypeScript generation                                  |
-| `@tappify/extension-sdk/ui/styles.css`  | One UI component styles                                                |
+| Import                                              | Purpose                                                                |
+| --------------------------------------------------- | ---------------------------------------------------------------------- |
+| `@tappify/extension-sdk`                            | React hooks, host types, and query helpers                             |
+| `@tappify/extension-sdk/ui`                         | One UI components and layout primitives                                |
+| `@tappify/extension-sdk/manifest`                   | Manifest schema, validation, registry constants, and manifest types    |
+| `@tappify/extension-sdk/server`                     | Request handler, token verification, events, and Node/Express adapters |
+| `@tappify/extension-sdk/vite`                       | Vite and Module Federation configuration                               |
+| `@tappify/extension-sdk/testing`                    | Host mocks, fixtures, rendering helpers, and validators                |
+| `@tappify/extension-sdk/testing/vitest`             | Vitest matcher setup                                                   |
+| `@tappify/extension-sdk/testing/jest`               | Jest matcher setup                                                     |
+| `@tappify/extension-sdk/testing/vitest-environment` | A Vitest environment with a DOM, so an extension installs none         |
+| `@tappify/extension-sdk/codegen`                    | Manifest-driven TypeScript generation                                  |
+| `@tappify/extension-sdk/ui/styles.css`              | One UI component styles                                                |
 
 ## Build a contribution
 

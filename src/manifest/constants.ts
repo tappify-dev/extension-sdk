@@ -241,6 +241,30 @@ export const SCOPES = [
     requiresSecurityReview: false,
     requiresJustification: true,
   },
+  {
+    key: 'code:read',
+    label: 'Read repositories',
+    description:
+      'Read the repositories, branches, files, commits and pull requests of the code storage account an owner connects',
+    requiresSecurityReview: false,
+    requiresJustification: true,
+  },
+  {
+    key: 'code:write',
+    label: 'Change repositories',
+    description:
+      'Create branches, commits, pull requests, checks and repositories in the code storage account an owner connects',
+    requiresSecurityReview: true,
+    requiresJustification: true,
+  },
+  {
+    key: 'code:events',
+    label: 'Report repository events',
+    description:
+      'Tell Tappify about pushes, pull requests, checks and access changes in the connected account',
+    requiresSecurityReview: false,
+    requiresJustification: true,
+  },
 ] as const;
 
 export type ScopeDefinition = (typeof SCOPES)[number];
@@ -300,6 +324,106 @@ export type KeywordDataPlatform = (typeof KEYWORD_DATA_PLATFORMS)[number];
 export const CRASHES_OPERATIONS = ['groups', 'details'] as const;
 /** What a crash reporter extension can answer: crash groups, and one group's details. */
 export type CrashesOperation = (typeof CRASHES_OPERATIONS)[number];
+
+export const CODE_STORAGE_OPERATIONS = [
+  'account',
+  'repositoryCount',
+  'listRepositories',
+  'findRepository',
+  'exists',
+  'repositorySettings',
+  'defaultBranch',
+  'searchBranches',
+  'branchExists',
+  'branchTip',
+  'listTags',
+  'resolveCommit',
+  'resolveBranchHead',
+  'listDirectories',
+  'contents',
+  'fileText',
+  'readFile',
+  'listTree',
+  'searchCode',
+  'archive',
+  'listCommits',
+  'commitOf',
+  'compareCommits',
+  'checksOf',
+  'createCommit',
+  'createRef',
+  'setRef',
+  'deleteRef',
+  'openPullRequest',
+  'pullRequestOf',
+  'closePullRequest',
+  'mergePullRequest',
+  'requestReviewers',
+  'addLabels',
+  'upsertCheck',
+  'cloneAccess',
+  'cloneAuthFor',
+  'credential',
+  'creation',
+  'createRepository',
+  'pushCredential',
+] as const;
+/** What a code storage extension can answer, one route per operation. */
+export type CodeStorageOperation = (typeof CODE_STORAGE_OPERATIONS)[number];
+
+/** The operations every code storage extension answers: what builds need. */
+export const CODE_STORAGE_REQUIRED_OPERATIONS: readonly CodeStorageOperation[] =
+  [
+    'account',
+    'repositoryCount',
+    'listRepositories',
+    'findRepository',
+    'exists',
+    'repositorySettings',
+    'defaultBranch',
+    'searchBranches',
+    'branchExists',
+    'branchTip',
+    'listTags',
+    'resolveCommit',
+    'resolveBranchHead',
+    'listDirectories',
+    'contents',
+    'fileText',
+    'readFile',
+    'listTree',
+    'listCommits',
+    'commitOf',
+    'compareCommits',
+    'checksOf',
+    'cloneAccess',
+  ];
+
+/** The operations that change a repository, which need the `code:write` scope. */
+export const CODE_STORAGE_WRITE_OPERATIONS: readonly CodeStorageOperation[] = [
+  'createCommit',
+  'createRef',
+  'setRef',
+  'deleteRef',
+  'openPullRequest',
+  'closePullRequest',
+  'mergePullRequest',
+  'requestReviewers',
+  'addLabels',
+  'upsertCheck',
+  'createRepository',
+  'pushCredential',
+];
+
+export const CODE_STORAGE_EVENT_KINDS = [
+  'push',
+  'pull_request',
+  'checks_changed',
+  'repository_access_changed',
+  'installation_removed',
+] as const;
+/** The repository events a code storage extension can post to Tappify. */
+export type CodeStorageEventKind = (typeof CODE_STORAGE_EVENT_KINDS)[number];
 
 export const CHAT_DESTINATION_MODES = ['from_oauth', 'picked'] as const;
 /** Where the owner chooses the channel a chat extension posts to. */
@@ -394,6 +518,7 @@ export const KINDS = [
   'keywordData',
   'crashes',
   'chat',
+  'codeStorage',
 ] as const;
 export type ContributionKind = (typeof KINDS)[number];
 

@@ -8,6 +8,8 @@ function record(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+const METRICS_STATE_MAX_LENGTH = 4096;
+
 function list(value: unknown): unknown[] | null {
   return Array.isArray(value) ? value : null;
 }
@@ -31,8 +33,9 @@ function isPoint(value: unknown): boolean {
  * list. It reports a body that is not `{ series: [...] }`, an entry with no
  * `metric` key, a metric the declarations do not name, a unit that disagrees with
  * the declared one, a `platform` other than `ios` or `android`, two series with
- * the same metric, dimensions and platform, a missing `points` array, and any
- * point that is not a `[string, number]` pair. It does not check that every declared metric is
+ * the same metric, dimensions and platform, a missing `points` array, any
+ * point that is not a `[string, number]` pair, and a `state` that is not an object
+ * or is over 4096 characters as JSON. It does not check that every declared metric is
  * answered, so assert on the length yourself when that matters. The strings are the
  * ones `tappify extension doctor` reports.
  *
@@ -66,6 +69,19 @@ export function validateMetricsResponse(
   const issues: string[] = [];
   const declared = new Map(metrics.map(metric => [metric.key, metric]));
   const seen = new Map<string, number>();
+  const state = record(response)?.state;
+
+  if (state !== undefined && state !== null) {
+    if (record(state) === null || Array.isArray(state)) {
+      issues.push(
+        '"state" must be an object or null. Tappify sends it back as input.state on the next sync.',
+      );
+    } else if (JSON.stringify(state).length > METRICS_STATE_MAX_LENGTH) {
+      issues.push(
+        `"state" is over ${String(METRICS_STATE_MAX_LENGTH)} characters as JSON. Keep only what the next sync needs, such as a report ID.`,
+      );
+    }
+  }
 
   for (const [index, entry] of series.entries()) {
     const item = record(entry);
