@@ -78,6 +78,7 @@
     },
     "./ui/styles.css": "./dist/ui/styles.css",
     "./schema/extension-v2.json": "./schema/extension-v2.json",
+    "./schema/server-openapi.json": "./schema/server-openapi.json",
     "./package.json": "./package.json"
   },
   "engines": {
@@ -113,12 +114,14 @@
   "scripts": {
     "build": "rm -rf dist && tsup && node scripts/copy-styles.mjs",
     "build:schema": "tsx scripts/build-json-schema.ts",
+    "build:openapi": "tsx scripts/build-openapi.ts",
+    "check:openapi": "tsx scripts/build-openapi.ts --check",
     "build:manifest-reference": "tsx scripts/build-manifest-reference.ts",
     "build:api-reference": "tsx scripts/build-api-reference.ts",
     "check:hosted-schema": "node scripts/check-hosted-schema.mjs",
     "docs:examples": "tsx scripts/check-tsdoc-examples.ts && tsc -p tsconfig.examples.json",
     "docs:validate": "typedoc --options typedoc.frontend.json --emit none && typedoc --options typedoc.server.json --emit none && typedoc --options typedoc.testing.json --emit none",
-    "docs:reference": "pnpm docs:examples && pnpm docs:validate && pnpm build:schema && pnpm build:manifest-reference && pnpm build:api-reference",
+    "docs:reference": "pnpm docs:examples && pnpm docs:validate && pnpm build:schema && pnpm build:openapi && pnpm build:manifest-reference && pnpm build:api-reference",
     "dev": "tsup --watch",
     "type-check": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"test/**/*.{ts,tsx}\" \"*.{json,md,mjs,cjs}\"",
@@ -207,6 +210,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "semantic-release": "^25.0.3",
+    "ts-json-schema-generator": "^2.10.0",
     "tsup": "^8.3.0",
     "tsx": "^4.20.0",
     "typedoc": "^0.28.20",
