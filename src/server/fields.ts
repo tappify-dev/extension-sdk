@@ -1,3 +1,5 @@
+import { TapServerError } from '../client/errors';
+
 /** Which field Tappify needs the choices of. */
 export interface FieldOptionsInput {
   /** The `name` of a field declared with `source: "server"`. */
@@ -33,4 +35,32 @@ export interface FieldOptionsResult {
   suggested?: string;
   /** One sentence shown in place of the list when there is nothing to choose. */
   emptyMessage?: string;
+}
+
+/** The code prefix of an answer that tells Tappify a stored field value no longer works. */
+export const FIELD_REJECTED = 'TAP_FIELD_REJECTED';
+
+/**
+ * The error to throw when a field's stored value stopped working, such as a
+ * project that was deleted at the provider.
+ *
+ * @remarks
+ * Tappify stops calling the install, shows `message` to the owner and asks them
+ * to answer the field again. Use it only for a `source: "server"` field.
+ *
+ * @example
+ * ```ts
+ * import { fieldRejected } from '@tappify/extension-sdk/server';
+ *
+ * function assertProject(found: boolean, slug: string) {
+ *   if (found) return;
+ *   throw fieldRejected(
+ *     'project',
+ *     `The project ${slug} is no longer available. Choose another project.`,
+ *   );
+ * }
+ * ```
+ */
+export function fieldRejected(field: string, message: string): TapServerError {
+  return new TapServerError(`${FIELD_REJECTED}:${field}`, message, 422);
 }

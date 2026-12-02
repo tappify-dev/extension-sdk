@@ -8,6 +8,7 @@ import {
 import { CHAT_ERROR_CODES } from '../../src/server/chat';
 import { CODE_STORAGE_ERROR_CODES } from '../../src/server/code-storage';
 import { SERVER_ERROR_CODES } from '../../src/server/codes';
+import { fieldRejected } from '../../src/server/fields';
 import { createTappifyHandler } from '../../src/server/handler';
 import type {
   MetricsInput,
@@ -309,6 +310,25 @@ describe('createTappifyHandler', () => {
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ connection });
+  });
+
+  it('answers a rejected field with its name in the code and 422', async () => {
+    const response = await call(
+      {
+        metrics: () => {
+          throw fieldRejected('project', 'The project is gone.');
+        },
+      },
+      '/tappify/metrics',
+      { method: 'POST', body: body() },
+    );
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      error: {
+        code: 'TAP_FIELD_REJECTED:project',
+        message: 'The project is gone.',
+      },
+    });
   });
 
   it('answers the choices of a field from the fieldOptions handler', async () => {
