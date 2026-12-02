@@ -1,3 +1,9 @@
+## [2.1.0-beta.25](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.24...v2.1.0-beta.25) (2026-12-02)
+
+### Features
+
+- **manifest:** link a credential guide and put optional fields under Advanced ([60286dc](https://github.com/tappify-dev/extension-sdk/commit/60286dcde848017fa553a546e7f53ef7668b6c2b))
+
 ## [2.1.0-beta.24](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.23...v2.1.0-beta.24) (2026-12-02)
 
 ### Features
