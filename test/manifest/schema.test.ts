@@ -239,6 +239,32 @@ describe('vendor-held connector OAuth', () => {
     ).toEqual(auth);
   });
 
+  it('accepts a guide and optional fields under Advanced', () => {
+    const auth = {
+      method: 'api_key',
+      guide: 'https://docs.tappify.ai/guides/acme',
+      fields: [
+        ...fields,
+        {
+          name: 'view',
+          label: 'View ID',
+          type: 'text',
+          required: false,
+          advanced: true,
+        },
+      ],
+    };
+
+    expect(
+      manifestSchema.parse(withAuth(auth)).contributes.connector?.auth,
+    ).toEqual(auth);
+    expect(
+      manifestSchema.safeParse(
+        withAuth({ ...auth, guide: 'http://docs.example/acme' }),
+      ).success,
+    ).toBe(false);
+  });
+
   it('accepts fields beside vendor auth, with choices the server lists', () => {
     const chosen = [
       {
@@ -274,6 +300,7 @@ describe('vendor-held connector OAuth', () => {
     [{ type: 'select', options: ['a'], dependsOn: ['key'] }, 'dependsOn'],
     [{ type: 'select', source: 'server', dependsOn: ['later'] }, 'dependsOn'],
     [{ type: 'select', source: 'server', dependsOn: ['project'] }, 'dependsOn'],
+    [{ type: 'text', advanced: true }, 'advanced'],
   ])('rejects the field %j at %s', (shape, at) => {
     const result = manifestSchema.safeParse(
       withAuth({

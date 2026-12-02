@@ -112,6 +112,8 @@ export interface CredentialField {
   /** The earlier fields the owner answers before this one. */
   dependsOn?: string[];
   help?: string;
+  /** Puts an optional field under Advanced on the install dialog. */
+  advanced?: boolean;
 }
 
 export type OAuthTokenRequestEncoding = 'form' | 'json';
@@ -121,6 +123,8 @@ export interface ConnectorAuth {
   provider?: string;
   scopes?: string[];
   fields?: CredentialField[];
+  /** A step-by-step page the install dialog links to as "Read the guide". */
+  guide?: string;
   oauth?: {
     authorizationUrl: string;
     tokenUrl: string;
@@ -246,7 +250,7 @@ export type WorkDirection =
 
 export type WorkAuth =
   | { method: 'oauth'; provider: string; scopes: string[] }
-  | { method: 'api_key'; fields: CredentialField[] };
+  | { method: 'api_key'; fields: CredentialField[]; guide?: string };
 
 export interface AdsLevelDeclaration {
   level: AdsLevel;

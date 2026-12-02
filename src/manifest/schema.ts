@@ -337,14 +337,32 @@ const credentialField = z
       .max(200)
       .describe('The hint drawn under the input.')
       .optional(),
+    advanced: z
+      .boolean()
+      .describe(
+        'Puts the field under Advanced, which owners open only when they need it. Only an optional field can be advanced.',
+      )
+      .optional(),
   })
   .strict();
+
+const credentialGuide = httpsUrl.describe(
+  'A page that walks owners through finding each value, step by step. The install dialog links to it as "Read the guide".',
+);
 
 const credentialFields = z
   .array(credentialField)
   .max(20)
   .superRefine((fields, context) => {
     fields.forEach((field, index) => {
+      if (field.advanced === true && field.required) {
+        context.addIssue({
+          code: 'custom',
+          path: [index, 'advanced'],
+          message:
+            'A required field cannot sit under Advanced, where owners may never open it. Remove advanced or set required to false.',
+        });
+      }
       if (field.source === undefined) {
         if (field.dependsOn !== undefined) {
           context.addIssue({
@@ -399,6 +417,7 @@ const connectorContribution = z
             'The values owners enter or choose. They reach your server as `credentials` on every call. With vendor-held OAuth they sit beside the sign-in, for what the sign-in does not tell you, such as which project to read.',
           )
           .optional(),
+        guide: credentialGuide.optional(),
         oauth: z
           .object({
             authorizationUrl: httpsUrl.describe(
@@ -903,6 +922,7 @@ const workAuth = z.discriminatedUnion('method', [
     .object({
       method: z.literal('api_key'),
       fields: credentialFields,
+      guide: credentialGuide.optional(),
     })
     .strict(),
 ]);
