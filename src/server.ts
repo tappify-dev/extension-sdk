@@ -35,6 +35,7 @@ export type * from './server/connection';
 export type * from './server/crashes';
 export { sendEvent, signWebhook } from './server/events';
 export type { SendEventOptions, WebhookEnvelope } from './server/events';
+export type * from './server/fields';
 export { createTappifyHandler } from './server/handler';
 export type { TappifyFetchHandler } from './server/handler';
 export type * from './server/keywords';

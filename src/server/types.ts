@@ -18,6 +18,7 @@ import type { ChatOperationMap } from './chat';
 import type { CodeStorageOperationMap } from './code-storage';
 import type { TappifyConnectionResult } from './connection';
 import type { CrashesOperationMap } from './crashes';
+import type { FieldOptionsInput, FieldOptionsResult } from './fields';
 import type {
   KeywordMetricsInput,
   KeywordMetricsResult,
@@ -243,6 +244,11 @@ export interface TappifyHandlerOptions {
    * `server.connect`: the account the install in the token is connected to.
    */
   connection?: TappifyRouteHandler<undefined, TappifyConnectionResult>;
+  /**
+   * Answers `POST /tappify/fields/options`: the choices of a field declared
+   * with `source: "server"`.
+   */
+  fieldOptions?: TappifyRouteHandler<FieldOptionsInput, FieldOptionsResult>;
   /** Answers `POST /tappify/metrics` for a connector contribution. */
   metrics?: TappifyRouteHandler<MetricsInput, MetricsResponse>;
   /**

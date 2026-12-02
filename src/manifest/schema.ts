@@ -318,6 +318,20 @@ const credentialField = z
       .array(z.string())
       .describe('The choices offered, for a `select` field.')
       .optional(),
+    source: z
+      .literal('server')
+      .describe(
+        'Set on a `select` field whose choices your server lists, at `POST /tappify/fields/options`. Tappify asks the owner after the install is connected, so your server gets the credentials it needs to list them.',
+      )
+      .optional(),
+    dependsOn: z
+      .array(z.string().regex(SNAKE_CASE))
+      .min(1)
+      .max(5)
+      .describe(
+        'The fields declared before this one that the owner answers first, for a `source: "server"` field. Their values reach your server as `values`.',
+      )
+      .optional(),
     help: z
       .string()
       .max(200)
@@ -325,6 +339,42 @@ const credentialField = z
       .optional(),
   })
   .strict();
+
+const credentialFields = z
+  .array(credentialField)
+  .max(20)
+  .superRefine((fields, context) => {
+    fields.forEach((field, index) => {
+      if (field.source === undefined) {
+        if (field.dependsOn !== undefined) {
+          context.addIssue({
+            code: 'custom',
+            path: [index, 'dependsOn'],
+            message:
+              'Only a field with source "server" can depend on other fields. Remove dependsOn or set source to "server".',
+          });
+        }
+        return;
+      }
+      if (field.type !== 'select' || field.options !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: [index, 'source'],
+          message:
+            'A field with source "server" is a select with no options of its own. Set type to "select" and remove options.',
+        });
+      }
+      const earlier = fields.slice(0, index).map(other => other.name);
+      for (const name of field.dependsOn ?? []) {
+        if (earlier.includes(name)) continue;
+        context.addIssue({
+          code: 'custom',
+          path: [index, 'dependsOn'],
+          message: `"${name}" is not a field declared before "${field.name}". List only fields that come earlier.`,
+        });
+      }
+    });
+  });
 
 const connectorContribution = z
   .object({
@@ -344,11 +394,9 @@ const connectorContribution = z
             'The scopes requested with vendor-held OAuth. Use an empty list when the provider needs no scope parameter.',
           )
           .optional(),
-        fields: z
-          .array(credentialField)
-          .max(20)
+        fields: credentialFields
           .describe(
-            'The credentials owners enter. They reach your server as `credentials` on every call.',
+            'The values owners enter or choose. They reach your server as `credentials` on every call. With vendor-held OAuth they sit beside the sign-in, for what the sign-in does not tell you, such as which project to read.',
           )
           .optional(),
         oauth: z
@@ -382,9 +430,8 @@ const connectorContribution = z
           (auth.method === 'oauth' &&
             auth.provider !== undefined &&
             auth.scopes !== undefined &&
-            auth.oauth === undefined &&
-            auth.fields === undefined),
-        'Vendor-held OAuth requires method "oauth", provider and scopes, and cannot include oauth or fields.',
+            auth.oauth === undefined),
+        'Vendor-held OAuth requires method "oauth", provider and scopes, and cannot include an oauth block.',
       )
       .describe('How owners authenticate this connector.')
       .optional(),
@@ -855,7 +902,7 @@ const workAuth = z.discriminatedUnion('method', [
   z
     .object({
       method: z.literal('api_key'),
-      fields: z.array(credentialField).max(20),
+      fields: credentialFields,
     })
     .strict(),
 ]);
@@ -2168,11 +2215,7 @@ export function connectorVendorAuth(
 ): { provider: string; scopes: string[] } | null {
   const auth = manifest.contributes.connector?.auth;
 
-  return auth?.method === 'oauth' &&
-    auth.provider &&
-    auth.scopes &&
-    !auth.oauth &&
-    !auth.fields
+  return auth?.method === 'oauth' && auth.provider && auth.scopes && !auth.oauth
     ? { provider: auth.provider, scopes: auth.scopes }
     : null;
 }

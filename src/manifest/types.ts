@@ -107,6 +107,10 @@ export interface CredentialField {
   type: 'text' | 'password' | 'textarea' | 'file' | 'select';
   required: boolean;
   options?: string[];
+  /** A `select` whose choices your server lists at `POST /tappify/fields/options`, asked once the install is connected. */
+  source?: 'server';
+  /** The earlier fields the owner answers before this one. */
+  dependsOn?: string[];
   help?: string;
 }
 

@@ -222,7 +222,6 @@ describe('vendor-held connector OAuth', () => {
 
   it.each([
     { ...vendorAuth, oauth: ownerOAuth },
-    { ...vendorAuth, fields },
     { ...vendorAuth, method: 'api_key' },
     { method: 'oauth', provider: 'acme' },
     { method: 'oauth', scopes: [] },
@@ -238,6 +237,57 @@ describe('vendor-held connector OAuth', () => {
     expect(
       manifestSchema.parse(withAuth(auth)).contributes.connector?.auth,
     ).toEqual(auth);
+  });
+
+  it('accepts fields beside vendor auth, with choices the server lists', () => {
+    const chosen = [
+      {
+        name: 'project',
+        label: 'Project',
+        type: 'select',
+        required: true,
+        source: 'server',
+      },
+      {
+        name: 'environment',
+        label: 'Environment',
+        type: 'select',
+        required: false,
+        source: 'server',
+        dependsOn: ['project'],
+      },
+    ];
+    const manifest = manifestSchema.parse(
+      withAuth({ ...vendorAuth, fields: chosen }),
+    );
+
+    expect(connectorVendorAuth(manifest)).toEqual({
+      provider: 'acme',
+      scopes: ['metrics:read'],
+    });
+    expect(manifest.contributes.connector?.auth?.fields).toEqual(chosen);
+  });
+
+  it.each([
+    [{ type: 'text', source: 'server' }, 'source'],
+    [{ type: 'select', source: 'server', options: ['a'] }, 'source'],
+    [{ type: 'select', options: ['a'], dependsOn: ['key'] }, 'dependsOn'],
+    [{ type: 'select', source: 'server', dependsOn: ['later'] }, 'dependsOn'],
+    [{ type: 'select', source: 'server', dependsOn: ['project'] }, 'dependsOn'],
+  ])('rejects the field %j at %s', (shape, at) => {
+    const result = manifestSchema.safeParse(
+      withAuth({
+        method: 'api_key',
+        fields: [
+          ...fields,
+          { name: 'project', label: 'Project', required: true, ...shape },
+          { name: 'later', label: 'Later', type: 'text', required: false },
+        ],
+      }),
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map(issue => issue.path.at(-1))).toContain(at);
   });
 });
 

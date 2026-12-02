@@ -311,6 +311,32 @@ describe('createTappifyHandler', () => {
     expect(await response.json()).toEqual({ connection });
   });
 
+  it('answers the choices of a field from the fieldOptions handler', async () => {
+    const input = { field: 'project', values: {}, query: 'pin' };
+    let received: unknown;
+    const response = await call(
+      {
+        fieldOptions: request => {
+          received = request.input;
+          return {
+            options: [
+              { value: 'pinit-ios', label: 'pinit-ios', detail: 'iOS' },
+            ],
+            suggested: 'pinit-ios',
+          };
+        },
+      },
+      '/tappify/fields/options',
+      { method: 'POST', body: body(input) },
+    );
+    expect(response.status).toBe(200);
+    expect(received).toEqual(input);
+    expect(await response.json()).toEqual({
+      options: [{ value: 'pinit-ios', label: 'pinit-ios', detail: 'iOS' }],
+      suggested: 'pinit-ios',
+    });
+  });
+
   it('answers a code storage operation without a handler with TAP_HANDLER_MISSING', async () => {
     const response = await call(
       { codeStorage: { exists: () => ({ exists: true }) } },
