@@ -1,3 +1,9 @@
+## [2.1.0-beta.23](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.22...v2.1.0-beta.23) (2026-12-02)
+
+### Features
+
+- **codegen:** type the sign-in token and server-listed fields in credentials ([38d4249](https://github.com/tappify-dev/extension-sdk/commit/38d4249730d2d0cbd7c49b59a7dc3627c9464402))
+
 ## [2.1.0-beta.22](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.21...v2.1.0-beta.22) (2026-12-02)
 
 ### Features
