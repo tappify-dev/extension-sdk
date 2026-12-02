@@ -1,3 +1,10 @@
+## [2.1.0-beta.22](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.21...v2.1.0-beta.22) (2026-12-02)
+
+### Features
+
+- **manifest:** fields beside vendor sign-in, with choices the server lists ([34aa0c5](https://github.com/tappify-dev/extension-sdk/commit/34aa0c5e9403a63a7f30a4136fbc775a48a0163a))
+- **server:** fieldRejected, for a stored field value that stopped working ([8824555](https://github.com/tappify-dev/extension-sdk/commit/8824555ccffa8524417dd4dab8d19ebab7bc2cc1))
+
 ## [2.1.0-beta.21](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.20...v2.1.0-beta.21) (2026-12-01)
 
 ### Features
