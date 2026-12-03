@@ -265,12 +265,12 @@ export interface TapPurchasesResult {
   products: TapPurchaseProduct[];
 }
 
-/** One standard metric this install's connector has synced, for one store. */
+/** One metric this install's connector has synced, for one store. */
 export interface TapSyncedMetric {
-  /** The standard metric key, such as `subscriptions.mrr`. */
+  /** The standard metric key, such as `subscriptions.mrr`, or the manifest's own key for a metric with no `standard`. */
   key: string;
   label: string;
-  /** What the metric measures, in a sentence. */
+  /** What the metric measures, in a sentence. Empty for a metric with no `standard` key. */
   definition: string;
   unit: 'count' | 'ratio' | 'currency' | 'seconds' | 'bytes';
   /** `all` when the connector does not split the metric by store. */
@@ -291,12 +291,13 @@ export interface TapSyncedMetric {
 }
 
 /**
- * What a `metrics` query answers with: the standard metrics this install's
- * own connector has synced, read from Tappify rather than from the provider.
+ * What a `metrics` query answers with: every metric this install's own
+ * connector has synced, read from Tappify rather than from the provider.
  *
  * @remarks
- * It needs the `metrics:write` scope the connector already holds. Metrics the
- * manifest declares without a `standard` key are not included.
+ * It needs the `metrics:write` scope the connector already holds. A metric the
+ * manifest declares without a `standard` key is included under its own key and
+ * label; a counter totals the period and a gauge takes its latest value.
  */
 export interface TapMetricsResult {
   range: { from: string; to: string };
