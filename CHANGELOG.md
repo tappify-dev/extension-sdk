@@ -1,3 +1,9 @@
+## [2.1.0-beta.27](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.26...v2.1.0-beta.27) (2026-12-03)
+
+### Bug Fixes
+
+- **ui:** keep new charts correct under an older host stylesheet ([dd234a3](https://github.com/tappify-dev/extension-sdk/commit/dd234a315501f83a4c1742cfcf3eb49d00ae7426))
+
 ## [2.1.0-beta.26](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.25...v2.1.0-beta.26) (2026-12-03)
 
 ### Features
