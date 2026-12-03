@@ -252,7 +252,6 @@ const page = [
   '---',
   'title: "Manifest schema"',
   'description: "Every field of tappify.extension.json, generated from the published JSON Schema."',
-  'icon: "file-code"',
   '---',
   '',
   'Every field `tappify.extension.json` accepts. This page is generated from the JSON Schema',
