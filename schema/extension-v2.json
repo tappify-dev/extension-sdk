@@ -533,16 +533,41 @@
                         },
                         "description": "The choices offered, for a `select` field."
                       },
+                      "source": {
+                        "type": "string",
+                        "const": "server",
+                        "description": "Set on a `select` field whose choices your server lists, at `POST /tappify/fields/options`. Tappify asks the owner after the install is connected, so your server gets the credentials it needs to list them."
+                      },
+                      "dependsOn": {
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]*$"
+                        },
+                        "description": "The fields declared before this one that the owner answers first, for a `source: \"server\"` field. Their values reach your server as `values`."
+                      },
                       "help": {
                         "type": "string",
                         "maxLength": 200,
                         "description": "The hint drawn under the input."
+                      },
+                      "advanced": {
+                        "type": "boolean",
+                        "description": "Puts the field under Advanced, which owners open only when they need it. Only an optional field can be advanced."
                       }
                     },
                     "required": ["name", "label", "type", "required"],
                     "additionalProperties": false
                   },
-                  "description": "The credentials owners enter. They reach your server as `credentials` on every call."
+                  "description": "The values owners enter or choose. They reach your server as `credentials` on every call. With vendor-held OAuth they sit beside the sign-in, for what the sign-in does not tell you, such as which project to read."
+                },
+                "guide": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https:\\/\\/.*",
+                  "description": "A page that walks owners through finding each value, step by step. The install dialog links to it as \"Read the guide\"."
                 },
                 "oauth": {
                   "type": "object",
@@ -1352,15 +1377,40 @@
                                 },
                                 "description": "The choices offered, for a `select` field."
                               },
+                              "source": {
+                                "type": "string",
+                                "const": "server",
+                                "description": "Set on a `select` field whose choices your server lists, at `POST /tappify/fields/options`. Tappify asks the owner after the install is connected, so your server gets the credentials it needs to list them."
+                              },
+                              "dependsOn": {
+                                "minItems": 1,
+                                "maxItems": 5,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9_]*$"
+                                },
+                                "description": "The fields declared before this one that the owner answers first, for a `source: \"server\"` field. Their values reach your server as `values`."
+                              },
                               "help": {
                                 "type": "string",
                                 "maxLength": 200,
                                 "description": "The hint drawn under the input."
+                              },
+                              "advanced": {
+                                "type": "boolean",
+                                "description": "Puts the field under Advanced, which owners open only when they need it. Only an optional field can be advanced."
                               }
                             },
                             "required": ["name", "label", "type", "required"],
                             "additionalProperties": false
                           }
+                        },
+                        "guide": {
+                          "type": "string",
+                          "format": "uri",
+                          "pattern": "^https:\\/\\/.*",
+                          "description": "A page that walks owners through finding each value, step by step. The install dialog links to it as \"Read the guide\"."
                         }
                       },
                       "required": ["method", "fields"],
@@ -1596,15 +1646,40 @@
                             },
                             "description": "The choices offered, for a `select` field."
                           },
+                          "source": {
+                            "type": "string",
+                            "const": "server",
+                            "description": "Set on a `select` field whose choices your server lists, at `POST /tappify/fields/options`. Tappify asks the owner after the install is connected, so your server gets the credentials it needs to list them."
+                          },
+                          "dependsOn": {
+                            "minItems": 1,
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]*$"
+                            },
+                            "description": "The fields declared before this one that the owner answers first, for a `source: \"server\"` field. Their values reach your server as `values`."
+                          },
                           "help": {
                             "type": "string",
                             "maxLength": 200,
                             "description": "The hint drawn under the input."
+                          },
+                          "advanced": {
+                            "type": "boolean",
+                            "description": "Puts the field under Advanced, which owners open only when they need it. Only an optional field can be advanced."
                           }
                         },
                         "required": ["name", "label", "type", "required"],
                         "additionalProperties": false
                       }
+                    },
+                    "guide": {
+                      "type": "string",
+                      "format": "uri",
+                      "pattern": "^https:\\/\\/.*",
+                      "description": "A page that walks owners through finding each value, step by step. The install dialog links to it as \"Read the guide\"."
                     }
                   },
                   "required": ["method", "fields"],

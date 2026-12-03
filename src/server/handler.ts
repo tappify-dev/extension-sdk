@@ -216,6 +216,9 @@ function resolveRoute(
   if (head === 'connection' && method === 'POST') {
     return route(options.connection, undefined);
   }
+  if (head === 'fields' && name === 'options' && method === 'POST') {
+    return route(options.fieldOptions, bodyInput);
+  }
   if (head === 'tools' && method === 'POST' && name !== undefined) {
     return route(handlerFor(options.tools, name), bodyInput);
   }

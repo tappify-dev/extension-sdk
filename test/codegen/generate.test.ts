@@ -486,6 +486,34 @@ export async function draft(tap: Tap, bullets: string[]): Promise<string> {
     expect(output).toContain("'release.shipped': ReleaseShippedEvent;");
   });
 
+  it('types a sign-in connector with the token, and the fields its server lists as not yet chosen', async () => {
+    const signedIn = manifest();
+    signedIn.contributes.connector = {
+      auth: {
+        method: 'oauth',
+        provider: 'sentry',
+        scopes: ['org:read'],
+        fields: [
+          {
+            name: 'project',
+            label: 'Project',
+            type: 'select',
+            required: true,
+            source: 'server',
+          },
+        ],
+      },
+    };
+
+    const output = await generateTypes({
+      manifest: signedIn,
+      readSchemaFile: path => schemas[path],
+    });
+
+    expect(output).toContain('accessToken: string;');
+    expect(output).toContain('project?: string;');
+  });
+
   it('omits TapHostEventMap when no registry snapshot is supplied', async () => {
     const output = await generateTypes({
       manifest: manifest(),

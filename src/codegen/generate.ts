@@ -105,9 +105,20 @@ function createEmitter(
   };
 }
 
-function credentialSchema(fields: CredentialField[]): JsonSchema {
+function credentialSchema(
+  fields: CredentialField[],
+  signIn: boolean,
+): JsonSchema {
   const properties: Record<string, JsonSchema> = {};
   const required: string[] = [];
+
+  if (signIn) {
+    properties.accessToken = {
+      type: 'string',
+      description: 'The token Tappify holds from the sign-in.',
+    };
+    required.push('accessToken');
+  }
 
   for (const field of fields) {
     const property: JsonSchema =
@@ -116,7 +127,9 @@ function credentialSchema(fields: CredentialField[]): JsonSchema {
         : { type: 'string' };
     if (field.help !== undefined) property.description = field.help;
     properties[field.name] = property;
-    if (field.required) required.push(field.name);
+    // A field the server lists is chosen after the install exists, so the
+    // server is called (to list its choices) before it has a value.
+    if (field.required && field.source !== 'server') required.push(field.name);
   }
 
   return { type: 'object', properties, required, additionalProperties: false };
@@ -286,7 +299,10 @@ export async function generateTypes(
   if (credentialFields.length > 0) {
     const name = await emitter.declare(
       'Credentials',
-      credentialSchema(credentialFields),
+      credentialSchema(
+        credentialFields,
+        contributes.connector?.auth?.method === 'oauth',
+      ),
     );
     augmentations.push(`  interface TapCredentials extends ${name} {}`);
   }
