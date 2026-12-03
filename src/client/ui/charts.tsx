@@ -530,7 +530,7 @@ export function BarChart({
                 return (
                   <span
                     className="tap-chart__bar"
-                    data-empty={value > 0 ? undefined : ''}
+                    data-filled={value > 0 ? '' : undefined}
                     data-tone={toneOf(entry, index, BAR_TONES)}
                     key={entry.name}
                     style={{ height: `${(value / (top || 1)) * 100}%` }}
