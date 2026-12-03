@@ -1,67 +1,69 @@
-## [2.1.0-beta.25](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.24...v2.1.0-beta.25) (2026-12-02)
-
-### Features
-
-- **manifest:** link a credential guide and put optional fields under Advanced ([60286dc](https://github.com/tappify-dev/extension-sdk/commit/60286dcde848017fa553a546e7f53ef7668b6c2b))
-
-## [2.1.0-beta.24](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.23...v2.1.0-beta.24) (2026-12-02)
-
-### Features
-
-- **server:** publish the server protocol as an OpenAPI document ([6f2d76e](https://github.com/tappify-dev/extension-sdk/commit/6f2d76e63ec4af9c6a775a29c52ad4107e640d38))
-
-### Bug Fixes
-
-- **server:** write the protocol document the way the commit hook formats it ([d52e8c5](https://github.com/tappify-dev/extension-sdk/commit/d52e8c5a9a9c27fc3690ad03db70baad0224ea2d))
-
-## [2.1.0-beta.23](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.22...v2.1.0-beta.23) (2026-12-02)
-
-### Features
-
-- **codegen:** type the sign-in token and server-listed fields in credentials ([38d4249](https://github.com/tappify-dev/extension-sdk/commit/38d4249730d2d0cbd7c49b59a7dc3627c9464402))
-
-## [2.1.0-beta.22](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.21...v2.1.0-beta.22) (2026-12-02)
-
-### Features
-
-- **manifest:** fields beside vendor sign-in, with choices the server lists ([34aa0c5](https://github.com/tappify-dev/extension-sdk/commit/34aa0c5e9403a63a7f30a4136fbc775a48a0163a))
-- **server:** fieldRejected, for a stored field value that stopped working ([8824555](https://github.com/tappify-dev/extension-sdk/commit/8824555ccffa8524417dd4dab8d19ebab7bc2cc1))
-
-## [2.1.0-beta.21](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.20...v2.1.0-beta.21) (2026-12-01)
-
-### Features
-
-- **testing:** ask a test server which account is connected ([5fdec62](https://github.com/tappify-dev/extension-sdk/commit/5fdec6214be501be2a6c27cfabc74ddddcc47ef4))
-
-## [2.1.0-beta.20](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.19...v2.1.0-beta.20) (2026-12-01)
-
-### Features
-
-- **server:** connect an account before install for any extension ([df4598a](https://github.com/tappify-dev/extension-sdk/commit/df4598a34f734241cc8813c983985c209395ec99))
-
-## [2.1.0-beta.19](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.18...v2.1.0-beta.19) (2026-12-01)
+## [2.4.0](https://github.com/tappify-dev/extension-sdk/compare/v2.3.0...v2.4.0) (2026-12-02)
 
 ### Features
 
 - **server:** code storage contribution, operations and events ([766d7f8](https://github.com/tappify-dev/extension-sdk/commit/766d7f8592ee094d3dd349e987526abd88d27ac1))
-
-## [2.1.0-beta.18](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.17...v2.1.0-beta.18) (2026-11-30)
-
-### Features
-
+- **server:** connect an account before install for any extension ([df4598a](https://github.com/tappify-dev/extension-sdk/commit/df4598a34f734241cc8813c983985c209395ec99))
 - **server:** sync state a connector hands back on its next sync ([3eba25a](https://github.com/tappify-dev/extension-sdk/commit/3eba25a2850b110987cca806b40210165c18389a))
-
-## [2.1.0-beta.17](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.16...v2.1.0-beta.17) (2026-11-30)
-
-### Features
-
 - **testing:** accessibility check and a DOM environment in the SDK ([0ff5e0a](https://github.com/tappify-dev/extension-sdk/commit/0ff5e0a4eca787caf16c527ac3b0306481f340a4))
+- **testing:** ask a test server which account is connected ([5fdec62](https://github.com/tappify-dev/extension-sdk/commit/5fdec6214be501be2a6c27cfabc74ddddcc47ef4))
 
-## [2.1.0-beta.16](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.15...v2.1.0-beta.16) (2026-11-30)
+## [2.3.0](https://github.com/tappify-dev/extension-sdk/compare/v2.2.0...v2.3.0) (2026-11-30)
 
 ### Features
 
 - **manifest:** connector OAuth held by the vendor ([2c327eb](https://github.com/tappify-dev/extension-sdk/commit/2c327eb8aad1fb8bc320485bf53b447efcf3f020))
+
+## [2.2.0](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0...v2.2.0) (2026-11-30)
+
+### ⚠ BREAKING CHANGES
+
+- **ui:** frontend components now import from @tappify/extension-sdk/ui and styles from @tappify/extension-sdk/ui/styles.css; legacy Tap\* UI exports were removed.
+
+### Features
+
+- add structured people to work sync ([cf9ab74](https://github.com/tappify-dev/extension-sdk/commit/cf9ab7446ddbaf00fe754aa75bd888d2e5fb95c5))
+- **client:** all-time review totals on the reviews result ([1d3ff21](https://github.com/tappify-dev/extension-sdk/commit/1d3ff2121d342a59ef798270a78a7e713c19eee3))
+- define review work capabilities ([a98f34b](https://github.com/tappify-dev/extension-sdk/commit/a98f34bd8784a4903753a7cd5144dadcfdc705ae))
+- **manifest:** add ad network and keyword data contributions ([e2a3b2c](https://github.com/tappify-dev/extension-sdk/commit/e2a3b2c3c9cfbc5498031239addbf007a394e193))
+- **manifest:** add ads panels, standard metrics, crash data and a server testing entry ([a89aa78](https://github.com/tappify-dev/extension-sdk/commit/a89aa78cb07622950820ba34535c4410c9bbfcd1))
+- **manifest:** add builds:read, build events and deployments.runs ([c4110ea](https://github.com/tappify-dev/extension-sdk/commit/c4110eabaff1a13d38343db51a13622de77c09d3))
+- **manifest:** add chat contribution, notifications:deliver scope and chat server routes ([7dbc81f](https://github.com/tappify-dev/extension-sdk/commit/7dbc81fd421dca884b9820c0168b181b207209ac))
+- **manifest:** configure OAuth token encoding ([4d9707f](https://github.com/tappify-dev/extension-sdk/commit/4d9707fe4f189db136320afe27408d788441e27b))
+- **manifest:** export toolOpenIssues so hosts check an open link without the testing entry ([447194d](https://github.com/tappify-dev/extension-sdk/commit/447194d979bcf98485e1323320176bed8afdf38e))
+- **manifest:** metrics:read, brand:read and ai:generate grants with host-run generations ([c3bd479](https://github.com/tappify-dev/extension-sdk/commit/c3bd479a774c4e8445da19f221efda33957ce112))
+- **manifest:** organization installs may contribute pages and tabs ([80f1f61](https://github.com/tappify-dev/extension-sdk/commit/80f1f610a36342c5926e634951d20827b6fa1c5c))
+- **manifest:** purchases:read and purchases:link grants with product list and link client ([b0fc360](https://github.com/tappify-dev/extension-sdk/commit/b0fc3602b7bf948a7950abd713fad5b88b1ffddc))
+- send signed review work events ([9a3c6c4](https://github.com/tappify-dev/extension-sdk/commit/9a3c6c420211d43e35b80a8d29c31882c20dd102))
+- **server:** storage on every server call and a members query ([2aa605f](https://github.com/tappify-dev/extension-sdk/commit/2aa605fc37b41a47c1da58b15fa98a1b04e0b3d0))
+- type work server operations ([8c059ed](https://github.com/tappify-dev/extension-sdk/commit/8c059edfe011885fcbed3e1c06a759e3d45a3bda))
+- **ui:** add host-aware One UI dialogs ([370ef3b](https://github.com/tappify-dev/extension-sdk/commit/370ef3b64ea23031aa87e09efbf3054a4a1040c9))
+- **ui:** add Menu, a button that opens a short list of actions ([cbdc8ac](https://github.com/tappify-dev/extension-sdk/commit/cbdc8ac4a62bce4e0522e871917f6abce6cadc8a))
+- **ui:** add metrics query, charts, Panel, Grid and KeyValueList ([62b08d0](https://github.com/tappify-dev/extension-sdk/commit/62b08d0d482cacf8c3f54f63d7a6057ccb1d24d6))
+- **ui:** add One UI actions and surfaces ([5cf9ef2](https://github.com/tappify-dev/extension-sdk/commit/5cf9ef2b6296e0bbf68ac954e60d52defe415386))
+- **ui:** add One UI data and feedback primitives ([5d67d56](https://github.com/tappify-dev/extension-sdk/commit/5d67d56a78e2c4224a65b0905dcf573fdfbb3ca1))
+- **ui:** add One UI field primitives ([5b7bf13](https://github.com/tappify-dev/extension-sdk/commit/5b7bf131a9e5234d217bf52511f23b85cc866bd5))
+- **ui:** add One UI schema forms ([05d6ace](https://github.com/tappify-dev/extension-sdk/commit/05d6aceadbdbe2947021a9907f4cc68d086ac824))
+- **ui:** establish One UI package boundary ([c76fadf](https://github.com/tappify-dev/extension-sdk/commit/c76fadfc8dde0caacc58bc7fb409c822ad12dab2))
+- **ui:** replace Tap components with One UI ([e95f463](https://github.com/tappify-dev/extension-sdk/commit/e95f4638dd079d124f3c11ec5ccfd3bb3118bd2a))
+- **ui:** SelectMenu, a dropdown that picks one value ([997f7b8](https://github.com/tappify-dev/extension-sdk/commit/997f7b8ed8ec8a49088315b7686b86f5b44a0ef7))
+
+### Bug Fixes
+
+- **docs:** let the reference build with the generation, brand and connected metrics types ([9506cd9](https://github.com/tappify-dev/extension-sdk/commit/9506cd9a9d30568a972ff0da58ac230a33df23b7))
+- **docs:** let the testing reference build with the metrics and purchases results ([6c41a8a](https://github.com/tappify-dev/extension-sdk/commit/6c41a8a241ba16afc2e6b363509b310015210032))
+- reject sparse work comment segments ([3e99d27](https://github.com/tappify-dev/extension-sdk/commit/3e99d270c3048711d4f4dbefcb370825aa9287a2))
+- repair clean-checkout release gates ([12b573f](https://github.com/tappify-dev/extension-sdk/commit/12b573f2c91042b7309957db6bbe5eaffabcd11b))
+- **server:** a server-side collection type, so the reference documents it ([cff47b8](https://github.com/tappify-dev/extension-sdk/commit/cff47b8fdf3150316c9baa038323d54e6a140992))
+- support Windows release checks and preview caches ([7454c3f](https://github.com/tappify-dev/extension-sdk/commit/7454c3fec22c6264721d4009a0988ee0b7e524ef))
+- **testing:** support Vitest 4 matcher types ([909dd9c](https://github.com/tappify-dev/extension-sdk/commit/909dd9caf413484f014270ee80871f8af2791f34))
+- **ui:** align boolean form fields ([479508a](https://github.com/tappify-dev/extension-sdk/commit/479508ae2fe1e3b2d26486229f0318cca49bea28))
+- **ui:** align primitives with One UI states ([5de8907](https://github.com/tappify-dev/extension-sdk/commit/5de8907398cd9975ed9b8b876413b27f7e97ccde))
+- **ui:** scope dialog portals to One UI root ([71cfddb](https://github.com/tappify-dev/extension-sdk/commit/71cfddb0f35fbf589b38f62c908c3e347bb2a825))
+
+### Refactoring
+
+- hide internal type generation workflow ([8631ed9](https://github.com/tappify-dev/extension-sdk/commit/8631ed90be5b5f4b9a0a184808c5abf67c25454c))
 
 ## [2.1.0-beta.15](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.14...v2.1.0-beta.15) (2026-11-30)
 
