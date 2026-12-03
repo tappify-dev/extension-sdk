@@ -1,3 +1,17 @@
+## [2.5.0](https://github.com/tappify-dev/extension-sdk/compare/v2.4.0...v2.5.0) (2026-12-03)
+
+### Features
+
+- **codegen:** type the sign-in token and server-listed fields in credentials ([38d4249](https://github.com/tappify-dev/extension-sdk/commit/38d4249730d2d0cbd7c49b59a7dc3627c9464402))
+- **manifest:** fields beside vendor sign-in, with choices the server lists ([34aa0c5](https://github.com/tappify-dev/extension-sdk/commit/34aa0c5e9403a63a7f30a4136fbc775a48a0163a))
+- **manifest:** link a credential guide and put optional fields under Advanced ([60286dc](https://github.com/tappify-dev/extension-sdk/commit/60286dcde848017fa553a546e7f53ef7668b6c2b))
+- **server:** fieldRejected, for a stored field value that stopped working ([8824555](https://github.com/tappify-dev/extension-sdk/commit/8824555ccffa8524417dd4dab8d19ebab7bc2cc1))
+- **server:** publish the server protocol as an OpenAPI document ([6f2d76e](https://github.com/tappify-dev/extension-sdk/commit/6f2d76e63ec4af9c6a775a29c52ad4107e640d38))
+
+### Bug Fixes
+
+- **server:** write the protocol document the way the commit hook formats it ([d52e8c5](https://github.com/tappify-dev/extension-sdk/commit/d52e8c5a9a9c27fc3690ad03db70baad0224ea2d))
+
 ## [2.4.0](https://github.com/tappify-dev/extension-sdk/compare/v2.3.0...v2.4.0) (2026-12-02)
 
 ### Features
