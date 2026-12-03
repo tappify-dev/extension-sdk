@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
   BarChart,
+  dateTicks,
   Funnel,
   KeyValueList,
   LineChart,
@@ -121,12 +122,68 @@ describe('charts', () => {
 
     const lines = container.querySelectorAll('polyline');
     expect(lines[0]).toHaveAttribute('points', '0,100 50,50 100,0');
-    expect(lines[0]).toHaveAttribute('data-tone', 'accent');
+    expect(lines[0]).toHaveAttribute('data-tone', 'ink');
     expect(lines[1]).toHaveAttribute('data-tone', 'muted');
     expect(lines[1]).toHaveAttribute('data-dashed');
 
     const scale = container.querySelector('.tap-chart__scale');
-    expect(scale).toHaveTextContent('100 users50 users0 users');
+    expect(scale).toHaveTextContent('100 users75 users50 users25 users0 users');
+  });
+
+  it('keeps a count on whole numbers and labels only the days that fit', () => {
+    const days = Array.from({ length: 30 }, (_, day) => {
+      const at = new Date(Date.UTC(2026, 10, 2 + day));
+      return at.toISOString().slice(0, 10);
+    });
+    const { container } = render(
+      <BarChart
+        label="Opened"
+        categories={days}
+        series={[
+          { name: 'Opened', values: days.map((_, day) => (day === 7 ? 1 : 0)) },
+        ]}
+        ticks={dateTicks(days)}
+      />,
+    );
+
+    expect(container.querySelector('.tap-chart__scale')).toHaveTextContent(
+      '43210',
+    );
+    expect(container.querySelector('.tap-chart__axis')).toHaveTextContent(
+      '2026-11-022026-11-092026-11-162026-11-232026-11-30',
+    );
+    expect(container.querySelector('[data-slot="chart-legend"]')).toBeNull();
+    expect(container.querySelector('.tap-chart__bar')).toHaveAttribute(
+      'data-tone',
+      'lime',
+    );
+  });
+
+  it('spaces labels out by itself when no ticks are given', () => {
+    const { container } = render(
+      <BarChart
+        label="Opened"
+        categories={Array.from({ length: 30 }, (_, day) => `Day ${day + 1}`)}
+        series={[
+          { name: 'Opened', values: Array.from({ length: 30 }, () => 0) },
+        ]}
+      />,
+    );
+
+    const labels = container.querySelectorAll('.tap-chart__axis > span');
+    expect(labels.length).toBeLessThan(10);
+    expect(container.querySelector('.tap-chart__scale')).toHaveTextContent(
+      /^0$/,
+    );
+  });
+
+  it('labels every day of a week and month starts over a quarter', () => {
+    const run = (length: number) =>
+      Array.from({ length }, (_, day) => new Date(Date.UTC(2026, 8, 4 + day)));
+
+    expect(dateTicks(run(7))).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(dateTicks(run(90))).toEqual([27, 58, 88]);
+    expect(dateTicks([])).toEqual([]);
   });
 
   it('shows the values of the nearest point on hover and hides them on leave', () => {

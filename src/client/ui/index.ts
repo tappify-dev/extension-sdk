@@ -10,7 +10,7 @@ export {
   CardTitle,
 } from './card';
 export type { CardProps } from './card';
-export { BarChart, Funnel, LineChart } from './charts';
+export { BarChart, Funnel, LineChart, dateTicks } from './charts';
 export type {
   BarChartProps,
   ChartProps,

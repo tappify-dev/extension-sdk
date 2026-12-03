@@ -1,11 +1,17 @@
-import { useState, type PointerEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { cn } from './cn';
 
 /**
- * The color a series is drawn in: the extension's accent, Tappify's dark
- * green, or a quiet grey for a comparison.
+ * The color a series is drawn in: Tappify's lime, Tappify's dark green, a
+ * quiet grey for a comparison, or the extension's accent.
  */
-export type ChartTone = 'accent' | 'ink' | 'muted';
+export type ChartTone = 'lime' | 'ink' | 'muted' | 'accent';
 
 /** One named run of values in a chart. */
 export interface ChartSeries {
@@ -17,19 +23,96 @@ export interface ChartSeries {
   values: readonly number[];
 }
 
-const DEFAULT_TONES: readonly ChartTone[] = ['accent', 'ink', 'muted'];
+const LINE_TONES: readonly ChartTone[] = ['ink', 'muted', 'accent'];
+const BAR_TONES: readonly ChartTone[] = ['lime', 'ink', 'muted'];
 const NICE_STEPS = [1, 2, 2.5, 5, 10];
+const SCALE_STEPS = [4, 3, 2, 1, 0];
+const DAY_MS = 86_400_000;
+const UNMEASURED_WIDTH = 600;
 
-function toneOf(series: ChartSeries, index: number): ChartTone {
-  return series.tone ?? DEFAULT_TONES[index % DEFAULT_TONES.length] ?? 'accent';
+type Tones = readonly ChartTone[];
+
+function toneOf(series: ChartSeries, index: number, tones: Tones): ChartTone {
+  return series.tone ?? tones[index % tones.length] ?? 'ink';
 }
 
+/**
+ * The top of a scale drawn in four equal steps. Whole-number data gets
+ * whole-number steps, so a count never reads 0.5. Zero when nothing is above
+ * zero.
+ */
 function ceiling(series: readonly ChartSeries[]): number {
-  const peak = Math.max(0, ...series.flatMap(entry => entry.values));
-  if (peak <= 0) return 1;
-  const magnitude = 10 ** Math.floor(Math.log10(peak));
-  const step = NICE_STEPS.find(candidate => candidate * magnitude >= peak);
-  return (step ?? 10) * magnitude;
+  const values = series.flatMap(entry => entry.values);
+  const peak = Math.max(0, ...values);
+  if (peak <= 0) return 0;
+  const whole = values.every(Number.isInteger);
+  const quarter = peak / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(quarter));
+  const step = NICE_STEPS.map(candidate => candidate * magnitude).find(
+    candidate =>
+      candidate >= quarter && (!whole || Number.isInteger(candidate)),
+  );
+  return (step ?? 10 * magnitude) * 4;
+}
+
+/**
+ * Picks which dates get a label under a chart, so the labels never touch:
+ * every day up to 10 days, each Monday up to 8 weeks, and the 1st of each
+ * month beyond that. Pass the result as a chart's `ticks`.
+ *
+ * @example
+ * ```tsx
+ * import { BarChart, dateTicks } from '@tappify/extension-sdk/ui';
+ *
+ * function Installs({ days }: { days: { at: string; value: number }[] }) {
+ *   return (
+ *     <BarChart
+ *       label="Installs by day"
+ *       categories={days.map(day => day.at)}
+ *       ticks={dateTicks(days.map(day => day.at))}
+ *       series={[{ name: 'Installs', values: days.map(day => day.value) }]}
+ *     />
+ *   );
+ * }
+ * ```
+ */
+export function dateTicks(dates: readonly (string | Date)[]): number[] {
+  const days = dates.map(date => new Date(date));
+  const first = days[0];
+  const last = days[days.length - 1];
+  if (first === undefined || last === undefined) return [];
+  const span = Math.round((last.getTime() - first.getTime()) / DAY_MS);
+  const labelled = (day: Date) => {
+    if (span <= 10) return true;
+    return span <= 56 ? day.getUTCDay() === 1 : day.getUTCDate() === 1;
+  };
+  return days.flatMap((day, position) => (labelled(day) ? [position] : []));
+}
+
+/** Every nth position, with n set so labels of this length fit the axis. */
+function useFittedTicks(categories: readonly string[]) {
+  const axis = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(UNMEASURED_WIDTH);
+
+  useEffect(() => {
+    const element = axis.current;
+    if (element === null || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry !== undefined && entry.contentRect.width > 0) {
+        setWidth(entry.contentRect.width);
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const longest = Math.max(1, ...categories.map(category => category.length));
+  const fit = Math.max(1, Math.floor(width / (longest * 7 + 24)));
+  const every = Math.ceil(categories.length / fit);
+  const fitted = categories.flatMap((_, position) =>
+    position % every === 0 ? [position] : [],
+  );
+  return { axis, fitted };
 }
 
 function compact(value: number): string {
@@ -39,7 +122,13 @@ function compact(value: number): string {
   }).format(value);
 }
 
-function Legend({ series }: { series: readonly ChartSeries[] }) {
+function Legend({
+  series,
+  tones,
+}: {
+  series: readonly ChartSeries[];
+  tones: Tones;
+}) {
   return (
     <ul className="tap-chart__legend" data-slot="chart-legend">
       {series.map((entry, index) => (
@@ -48,7 +137,7 @@ function Legend({ series }: { series: readonly ChartSeries[] }) {
             aria-hidden="true"
             className="tap-chart__swatch"
             data-dashed={entry.dashed ? '' : undefined}
-            data-tone={toneOf(entry, index)}
+            data-tone={toneOf(entry, index, tones)}
           />
           {entry.name}
         </li>
@@ -100,36 +189,54 @@ function DataTable({
 }
 
 interface FrameProps {
-  /** Which categories get a label under the plot. */
-  axisPositions: readonly number[];
   categories: readonly string[];
-  children: ReactNode;
+  /** Draws the series; `active` is the hovered category, if any. */
+  children: (active: number | null) => ReactNode;
   className?: string;
   formatValue: (value: number) => string;
+  /** Marks the hovered category with a line down the plot. */
+  guide: boolean;
   height: number;
   label: string;
   /** Where along the plot, from 0 to 1, category `position` sits. */
   place: (position: number) => number;
+  /** Marks each solid series' value at the hovered category. */
+  points: boolean;
   series: readonly ChartSeries[];
   slot: string;
+  ticks: readonly number[] | undefined;
+  tones: Tones;
+  /** The top of the scale; zero when no value is above zero. */
   top: number;
 }
 
+function edgeOf(ratio: number): 'start' | 'end' | undefined {
+  if (ratio < 0.04) return 'start';
+  return ratio > 0.96 ? 'end' : undefined;
+}
+
 function Frame({
-  axisPositions,
   categories,
   children,
   className,
   formatValue,
+  guide,
   height,
   label,
   place,
+  points,
   series,
   slot,
+  ticks,
+  tones,
   top,
 }: FrameProps) {
   const [active, setActive] = useState<number | null>(null);
+  const { axis, fitted } = useFittedTicks(categories);
   const count = categories.length;
+  const labelled = (
+    ticks === undefined || ticks.length === 0 ? fitted : ticks
+  ).filter(position => categories[position] !== undefined);
 
   const onMove = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -153,9 +260,11 @@ function Frame({
     <div className={cn('tap-ui-chart', className)} data-slot={slot}>
       <div className="tap-chart__body">
         <div aria-hidden="true" className="tap-chart__scale" style={{ height }}>
-          <span>{formatValue(top)}</span>
-          <span>{formatValue(top / 2)}</span>
-          <span>{formatValue(0)}</span>
+          {SCALE_STEPS.map(step => (
+            <span key={step}>
+              {top === 0 && step > 0 ? '' : formatValue((top * step) / 4)}
+            </span>
+          ))}
         </div>
         <div className="tap-chart__main">
           <div
@@ -167,13 +276,31 @@ function Frame({
             role="img"
             style={{ height }}
           >
-            {children}
+            {children(active)}
             {active === null ? null : (
               <>
-                <span
-                  className="tap-chart__cursor"
-                  style={{ left: `${place(active) * 100}%` }}
-                />
+                {guide ? (
+                  <span
+                    className="tap-chart__cursor"
+                    style={{ left: `${place(active) * 100}%` }}
+                  />
+                ) : null}
+                {points && top > 0
+                  ? series.map((entry, index) =>
+                      entry.dashed ||
+                      entry.values[active] === undefined ? null : (
+                        <span
+                          className="tap-chart__point"
+                          data-tone={toneOf(entry, index, tones)}
+                          key={entry.name}
+                          style={{
+                            left: `${place(active) * 100}%`,
+                            top: `${100 - (entry.values[active] / top) * 100}%`,
+                          }}
+                        />
+                      ),
+                    )
+                  : null}
                 <div
                   className="tap-chart__tooltip"
                   data-side={place(active) > 0.5 ? 'start' : 'end'}
@@ -188,7 +315,7 @@ function Frame({
                       <span
                         className="tap-chart__swatch"
                         data-dashed={entry.dashed ? '' : undefined}
-                        data-tone={toneOf(entry, index)}
+                        data-tone={toneOf(entry, index, tones)}
                       />
                       <span>{entry.name}</span>
                       <strong>
@@ -202,26 +329,27 @@ function Frame({
               </>
             )}
           </div>
-          <div aria-hidden="true" className="tap-chart__axis">
-            {axisPositions.map(position => (
-              <span
-                data-edge={
-                  place(position) === 0
-                    ? 'start'
-                    : place(position) === 1
-                      ? 'end'
+          <div aria-hidden="true" className="tap-chart__axis" ref={axis}>
+            {labelled.map(position => {
+              const edge = edgeOf(place(position));
+              return (
+                <span
+                  data-edge={edge}
+                  key={position}
+                  style={
+                    edge === undefined
+                      ? { left: `${place(position) * 100}%` }
                       : undefined
-                }
-                key={position}
-                style={{ left: `${place(position) * 100}%` }}
-              >
-                {categories[position]}
-              </span>
-            ))}
+                  }
+                >
+                  {categories[position]}
+                </span>
+              );
+            })}
           </div>
         </div>
       </div>
-      <Legend series={series} />
+      {series.length > 1 ? <Legend series={series} tones={tones} /> : null}
       <DataTable
         categories={categories}
         formatValue={formatValue}
@@ -245,6 +373,11 @@ export interface ChartProps {
   label: string;
   /** Each series has one value per category. */
   series: readonly ChartSeries[];
+  /**
+   * Positions of the categories to label under the plot. Defaults to as many
+   * as fit, evenly spaced. For dates, pass {@link dateTicks}.
+   */
+  ticks?: readonly number[];
 }
 
 /** Props for a line chart. */
@@ -284,44 +417,49 @@ export function LineChart({
   height = 200,
   label,
   series,
+  ticks,
 }: LineChartProps) {
   const top = ceiling(series);
   const last = Math.max(categories.length - 1, 1);
-  const ends = new Set([0, Math.floor(last / 2), categories.length - 1]);
   return (
     <Frame
-      axisPositions={[...ends].filter(position => position >= 0)}
       categories={categories}
       className={className}
       formatValue={formatValue}
+      guide
       height={height}
       label={label}
       place={position => position / last}
+      points
       series={series}
       slot="line-chart"
+      ticks={ticks}
+      tones={LINE_TONES}
       top={top}
     >
-      <svg
-        aria-hidden="true"
-        className="tap-chart__lines"
-        preserveAspectRatio="none"
-        viewBox="0 0 100 100"
-      >
-        {series.map((entry, index) => (
-          <polyline
-            className="tap-chart__line"
-            data-dashed={entry.dashed ? '' : undefined}
-            data-tone={toneOf(entry, index)}
-            key={entry.name}
-            points={entry.values
-              .map(
-                (value, position) =>
-                  `${(position / last) * 100},${100 - (value / top) * 100}`,
-              )
-              .join(' ')}
-          />
-        ))}
-      </svg>
+      {() => (
+        <svg
+          aria-hidden="true"
+          className="tap-chart__lines"
+          preserveAspectRatio="none"
+          viewBox="0 0 100 100"
+        >
+          {series.map((entry, index) => (
+            <polyline
+              className="tap-chart__line"
+              data-dashed={entry.dashed ? '' : undefined}
+              data-tone={toneOf(entry, index, LINE_TONES)}
+              key={entry.name}
+              points={entry.values
+                .map(
+                  (value, position) =>
+                    `${(position / last) * 100},${100 - (value / (top || 1)) * 100}`,
+                )
+                .join(' ')}
+            />
+          ))}
+        </svg>
+      )}
     </Frame>
   );
 }
@@ -358,38 +496,51 @@ export function BarChart({
   height = 200,
   label,
   series,
+  ticks,
 }: BarChartProps) {
   const top = ceiling(series);
   const count = Math.max(categories.length, 1);
+  const single = series.length === 1;
   return (
     <Frame
-      axisPositions={categories.map((_, position) => position)}
       categories={categories}
       className={className}
       formatValue={formatValue}
+      guide={!single}
       height={height}
       label={label}
       place={position => (position + 0.5) / count}
+      points={false}
       series={series}
       slot="bar-chart"
+      ticks={ticks}
+      tones={BAR_TONES}
       top={top}
     >
-      <div className="tap-chart__groups">
-        {categories.map((category, position) => (
-          <div className="tap-chart__group" key={category}>
-            {series.map((entry, index) => (
-              <span
-                className="tap-chart__bar"
-                data-tone={toneOf(entry, index)}
-                key={entry.name}
-                style={{
-                  height: `${((entry.values[position] ?? 0) / top) * 100}%`,
-                }}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
+      {active => (
+        <div className="tap-chart__groups">
+          {categories.map((category, position) => (
+            <div
+              className="tap-chart__group"
+              data-active={single && active === position ? '' : undefined}
+              key={category}
+            >
+              {series.map((entry, index) => {
+                const value = entry.values[position] ?? 0;
+                return (
+                  <span
+                    className="tap-chart__bar"
+                    data-empty={value > 0 ? undefined : ''}
+                    data-tone={toneOf(entry, index, BAR_TONES)}
+                    key={entry.name}
+                    style={{ height: `${(value / (top || 1)) * 100}%` }}
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
     </Frame>
   );
 }

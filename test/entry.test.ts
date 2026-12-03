@@ -90,6 +90,7 @@ describe('public entries', () => {
         'Tabs',
         'Textarea',
         'cn',
+        'dateTicks',
         'schemaFields',
       ].sort(),
     );
