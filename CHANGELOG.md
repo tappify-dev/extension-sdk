@@ -1,3 +1,9 @@
+## [2.1.0-beta.26](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.25...v2.1.0-beta.26) (2026-12-03)
+
+### Features
+
+- **ui:** draw charts like the Analytics downloads chart ([3713fda](https://github.com/tappify-dev/extension-sdk/commit/3713fda1361bffe31e21728d1936b7e3185ed903))
+
 ## [2.1.0-beta.25](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.24...v2.1.0-beta.25) (2026-12-02)
 
 ### Features
