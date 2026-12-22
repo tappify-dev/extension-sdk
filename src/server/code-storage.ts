@@ -36,6 +36,19 @@ export interface CodeStorageAccount {
   manageUrl: string;
 }
 
+/**
+ * One account a connection holds, for a connection that can hold several: a
+ * workspace can connect each account whose repositories it builds from.
+ */
+export interface CodeStorageConnectedAccount extends CodeStorageAccount {
+  /** The provider's id for this account's grant, as a string; `removeAccount` takes it. */
+  externalId: string;
+  /** How many repositories the account shares, or `null` when unknown. */
+  repositoryCount: number | null;
+  /** `unavailable` while the provider has dropped or suspended the grant. */
+  status: 'connected' | 'unavailable';
+}
+
 /** One repository in a listing. */
 export interface CodeStorageRepositorySummary {
   /** The provider's own repository id as a string. */
@@ -208,6 +221,22 @@ export interface CodeStorageOperationMap {
   account: { input: Account; output: { account: CodeStorageAccount | null } };
   /** How many repositories the connection can reach. */
   repositoryCount: { input: Account; output: { count: number } };
+  /**
+   * Every account the connection holds, the one `account` names first. For an
+   * extension whose connection can hold several accounts.
+   */
+  accounts: {
+    input: Account;
+    output: { accounts: CodeStorageConnectedAccount[] };
+  };
+  /**
+   * Takes one account off the connection and leaves the others; the grant stays
+   * on the provider. `removed` is false when the connection held no such account.
+   */
+  removeAccount: {
+    input: Account<{ externalId: string }>;
+    output: { removed: boolean };
+  };
   /** The reachable repositories, at most `limit`, with the full count. */
   listRepositories: {
     input: Account<{ limit: number }>;

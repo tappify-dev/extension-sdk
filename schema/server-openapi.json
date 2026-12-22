@@ -1954,6 +1954,170 @@
         }
       }
     },
+    "/tappify/code-storage/accounts": {
+      "post": {
+        "operationId": "codeStorageAccounts",
+        "tags": ["Code storage"],
+        "summary": "Accounts",
+        "description": "Every account the connection holds, the one `account` names first. For an extension whose connection can hold several accounts.",
+        "security": [
+          {
+            "installToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CallBody"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "installation": {
+                            "$ref": "#/components/schemas/CodeStorageInstallation"
+                          }
+                        },
+                        "required": ["installation"]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer, as JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CodeStorageConnectedAccount"
+                      }
+                    }
+                  },
+                  "required": ["accounts"]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/tappify/code-storage/removeAccount": {
+      "post": {
+        "operationId": "codeStorageRemoveAccount",
+        "tags": ["Code storage"],
+        "summary": "Remove account",
+        "description": "Takes one account off the connection and leaves the others; the grant stays on the provider. `removed` is false when the connection held no such account.",
+        "security": [
+          {
+            "installToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CallBody"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "externalId": {
+                            "type": "string"
+                          },
+                          "installation": {
+                            "$ref": "#/components/schemas/CodeStorageInstallation"
+                          }
+                        },
+                        "required": ["externalId", "installation"]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer, as JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "removed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["removed"]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
     "/tappify/code-storage/listRepositories": {
       "post": {
         "operationId": "codeStorageListRepositories",
@@ -9015,6 +9179,50 @@
         },
         "required": ["login", "type", "repositorySelection", "manageUrl"],
         "description": "The connected account, as an owner sees it."
+      },
+      "CodeStorageConnectedAccount": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["user", "organization"]
+          },
+          "repositorySelection": {
+            "type": ["string", "null"],
+            "enum": ["all", "selected", null],
+            "description": "`null` when the provider has no notion of a repository selection."
+          },
+          "manageUrl": {
+            "type": "string",
+            "description": "An https link where the owner manages the connection on the provider."
+          },
+          "externalId": {
+            "type": "string",
+            "description": "The provider's id for this account's grant, as a string; `removeAccount` takes it."
+          },
+          "repositoryCount": {
+            "type": ["number", "null"],
+            "description": "How many repositories the account shares, or `null` when unknown."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["connected", "unavailable"],
+            "description": "`unavailable` while the provider has dropped or suspended the grant."
+          }
+        },
+        "required": [
+          "externalId",
+          "login",
+          "manageUrl",
+          "repositoryCount",
+          "repositorySelection",
+          "status",
+          "type"
+        ],
+        "description": "One account a connection holds, for a connection that can hold several: a workspace can connect each account whose repositories it builds from."
       },
       "CodeStorageRepositorySummary": {
         "type": "object",
