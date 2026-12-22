@@ -1,3 +1,9 @@
+## [2.1.0-beta.31](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.30...v2.1.0-beta.31) (2026-12-22)
+
+### Features
+
+- **code-storage:** accounts and removeAccount operations ([6ca82c5](https://github.com/tappify-dev/extension-sdk/commit/6ca82c572fe52675efd0894cdde3884c45c32665))
+
 ## [2.1.0-beta.30](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.29...v2.1.0-beta.30) (2026-12-19)
 
 ### Features
