@@ -34,6 +34,8 @@ export interface CodeStorageAccount {
   repositorySelection: 'all' | 'selected' | null;
   /** An https link where the owner manages the connection on the provider. */
   manageUrl: string;
+  /** An https link to the account's picture; absent when the provider has none. */
+  avatarUrl?: string | null;
 }
 
 /**
