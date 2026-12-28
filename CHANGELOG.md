@@ -1,3 +1,9 @@
+## [2.1.0-beta.33](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.32...v2.1.0-beta.33) (2026-12-28)
+
+### Features
+
+- **code-storage:** optional avatarUrl on an account ([702f08d](https://github.com/tappify-dev/extension-sdk/commit/702f08d1299cb02dbbb2fc36ed64073848e7ca41))
+
 ## [2.1.0-beta.32](https://github.com/tappify-dev/extension-sdk/compare/v2.1.0-beta.31...v2.1.0-beta.32) (2026-12-28)
 
 ### Features
