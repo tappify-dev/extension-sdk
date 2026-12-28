@@ -2118,6 +2118,176 @@
         }
       }
     },
+    "/tappify/code-storage/accountChoices": {
+      "post": {
+        "operationId": "codeStorageAccountChoices",
+        "tags": ["Code storage"],
+        "summary": "Account choices",
+        "description": "The accounts the person can add, named by `choice`: the value your connect redirect handed back to Tappify with `status=choose`. Accounts the connection already holds come back as `connected`.",
+        "security": [
+          {
+            "installToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CallBody"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "choice": {
+                            "type": "string"
+                          },
+                          "installation": {
+                            "$ref": "#/components/schemas/CodeStorageInstallation"
+                          }
+                        },
+                        "required": ["choice", "installation"]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer, as JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CodeStorageAccountChoice"
+                      }
+                    }
+                  },
+                  "required": ["accounts"]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/tappify/code-storage/addAccount": {
+      "post": {
+        "operationId": "codeStorageAddAccount",
+        "tags": ["Code storage"],
+        "summary": "Add account",
+        "description": "Adds one account from `choice` to the connection. `added` is false when the connection already held it; refuse an account `choice` does not name.",
+        "security": [
+          {
+            "installToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CallBody"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "choice": {
+                            "type": "string"
+                          },
+                          "externalId": {
+                            "type": "string"
+                          },
+                          "installation": {
+                            "$ref": "#/components/schemas/CodeStorageInstallation"
+                          }
+                        },
+                        "required": ["choice", "externalId", "installation"]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer, as JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "added": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["added"]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
     "/tappify/code-storage/listRepositories": {
       "post": {
         "operationId": "codeStorageListRepositories",
@@ -9223,6 +9393,50 @@
           "type"
         ],
         "description": "One account a connection holds, for a connection that can hold several: a workspace can connect each account whose repositories it builds from."
+      },
+      "CodeStorageAccountChoice": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["user", "organization"]
+          },
+          "repositorySelection": {
+            "type": ["string", "null"],
+            "enum": ["all", "selected", null],
+            "description": "`null` when the provider has no notion of a repository selection."
+          },
+          "manageUrl": {
+            "type": "string",
+            "description": "An https link where the owner manages the connection on the provider."
+          },
+          "externalId": {
+            "type": "string",
+            "description": "The provider's id for this account's grant, as a string; `addAccount` takes it."
+          },
+          "repositoryCount": {
+            "type": ["number", "null"],
+            "description": "How many repositories the account shares, or `null` when unknown."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["connected", "available"],
+            "description": "`connected` when the connection already holds this account."
+          }
+        },
+        "required": [
+          "externalId",
+          "login",
+          "manageUrl",
+          "repositoryCount",
+          "repositorySelection",
+          "status",
+          "type"
+        ],
+        "description": "One account the person adding accounts can reach on the provider, for a connection that can hold several. Tappify lists these so the person adds accounts without leaving Tappify."
       },
       "CodeStorageRepositorySummary": {
         "type": "object",

@@ -374,6 +374,8 @@ export const CODE_STORAGE_OPERATIONS = [
   'saveWorkflowSecret',
   'accounts',
   'removeAccount',
+  'accountChoices',
+  'addAccount',
 ] as const;
 /** What a code storage extension can answer, one route per operation. */
 export type CodeStorageOperation = (typeof CODE_STORAGE_OPERATIONS)[number];

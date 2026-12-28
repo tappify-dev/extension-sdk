@@ -49,6 +49,20 @@ export interface CodeStorageConnectedAccount extends CodeStorageAccount {
   status: 'connected' | 'unavailable';
 }
 
+/**
+ * One account the person adding accounts can reach on the provider, for a
+ * connection that can hold several. Tappify lists these so the person adds
+ * accounts without leaving Tappify.
+ */
+export interface CodeStorageAccountChoice extends CodeStorageAccount {
+  /** The provider's id for this account's grant, as a string; `addAccount` takes it. */
+  externalId: string;
+  /** How many repositories the account shares, or `null` when unknown. */
+  repositoryCount: number | null;
+  /** `connected` when the connection already holds this account. */
+  status: 'connected' | 'available';
+}
+
 /** One repository in a listing. */
 export interface CodeStorageRepositorySummary {
   /** The provider's own repository id as a string. */
@@ -236,6 +250,23 @@ export interface CodeStorageOperationMap {
   removeAccount: {
     input: Account<{ externalId: string }>;
     output: { removed: boolean };
+  };
+  /**
+   * The accounts the person can add, named by `choice`: the value your connect
+   * redirect handed back to Tappify with `status=choose`. Accounts the connection
+   * already holds come back as `connected`.
+   */
+  accountChoices: {
+    input: Account<{ choice: string }>;
+    output: { accounts: CodeStorageAccountChoice[] };
+  };
+  /**
+   * Adds one account from `choice` to the connection. `added` is false when the
+   * connection already held it; refuse an account `choice` does not name.
+   */
+  addAccount: {
+    input: Account<{ choice: string; externalId: string }>;
+    output: { added: boolean };
   };
   /** The reachable repositories, at most `limit`, with the full count. */
   listRepositories: {
